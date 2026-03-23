@@ -94,7 +94,9 @@ def _register_subapps() -> None:
     from mytoyota.cli import auth as auth_cli
     from mytoyota.cli import climate as climate_cli
     from mytoyota.cli import electric as electric_cli
+    from mytoyota.cli import remote as remote_cli
     from mytoyota.cli import status as status_cli
+    from mytoyota.cli import trips as trips_cli
     from mytoyota.cli import vehicles as vehicles_cli
 
     app.add_typer(auth_cli.app, name="auth")
@@ -102,6 +104,8 @@ def _register_subapps() -> None:
     app.add_typer(status_cli.app, name="status")
     app.add_typer(electric_cli.app, name="electric")
     app.add_typer(climate_cli.app, name="climate")
+    app.add_typer(trips_cli.app, name="trips")
+    app.add_typer(remote_cli.app, name="remote")
 
 
 _register_subapps()
