@@ -1,7 +1,7 @@
 # Phase 5: Trips & Remote Commands — Implementation Plan
 
 ## Status
-in progress
+awaiting review
 
 ## Overview
 Implements the `toyota trips` and `toyota remote` command groups. Trips provides
@@ -27,14 +27,14 @@ All must be true before this phase is marked complete:
 
 ## Task Breakdown
 - [x] Create phase plan
-- [ ] `core/trips.py` — list_trips(), get_summary()
-- [ ] `cli/trips.py` — `trips list` and `trips summary` commands
-- [ ] `core/remote.py` — send_remote_command()
-- [ ] `cli/remote.py` — lock, unlock, horn, headlights on/off, hazard on/off, find
-- [ ] `tests/test_trips.py`
-- [ ] `tests/test_remote.py`
-- [ ] Register trips and remote sub-apps in cli/main.py
-- [ ] All quality gates pass
+- [x] `core/trips.py` — list_trips(), get_summary()
+- [x] `cli/trips.py` — `trips list` and `trips summary` commands
+- [x] `core/remote.py` — send_remote_command()
+- [x] `cli/remote.py` — lock, unlock, horn, headlights on/off, hazard on/off, find
+- [x] `tests/test_trips.py`
+- [x] `tests/test_remote.py`
+- [x] Register trips and remote sub-apps in cli/main.py
+- [x] All quality gates pass
 
 ## Progress Notes
 - Using `/v1/trips` endpoint with query params: from, to, route, summary, limit, offset
@@ -54,4 +54,4 @@ All must be true before this phase is marked complete:
 - Spec: ../spec.md
 - Workflow: ../workflow.md
 - Branch: phase/5-trips-remote
-- PR: (add when opened)
+- PR: https://github.com/Stopa/mytoyota-cli/pull/3
