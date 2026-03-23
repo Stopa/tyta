@@ -1,0 +1,260 @@
+# mytoyota-cli — Master Plan
+
+## Overview
+
+`mytoyota-cli` is a Python CLI tool that communicates directly with the Toyota Connected Services API. CLI invocation: `toyota`. Package: `mytoyota-cli`. Module: `mytoyota`.
+
+**Reference documents:**
+- [spec.md](spec.md) — what to build: Toyota API reference, architectural decisions, project structure, command reference
+- [workflow.md](workflow.md) — how to build it: branching, commits, quality gates, CI/CD, release flow
+- [review.md](review.md) — code review agent instructions and checklist
+
+---
+
+## Phase Status Overview
+
+This table is the single source of truth for phase progress. Agents must update it when claiming or completing a phase.
+
+| # | Phase | Status | Depends on | Plan document | Branch |
+|---|---|---|---|---|---|
+| 1 | Foundation | in progress | — | phases/phase-1-foundation.md | main |
+| 2 | HTTP Client & API Layer | not started | 1 | — | — |
+| 3 | Vehicles & Status | not started | 2 | — | — |
+| 4 | Electric & Climate | not started | 3 | — | — |
+| 5 | Trips & Remote Commands | not started | 3 | — | — |
+| 6 | Polish | not started | 3, 4, 5 | — | — |
+| 7 | CI/CD & Publishing | not started | 6 | — | — |
+
+**Status values:** `not started` | `in progress` | `awaiting review` | `complete` | `blocked`
+
+**Phases 4 and 5 can be developed in parallel** — they share no files and both depend only on Phase 3 being complete.
+
+---
+
+## Prerequisites
+
+The following must be in place on the machine before any agent is spawned. These are human setup steps — no agent can perform them.
+
+- [ ] `git` installed
+- [ ] `gh` CLI installed and authenticated (`gh auth login`)
+- [ ] `poetry` installed (`pip install poetry` or via system package manager)
+- [ ] Python `>=3.10` available on `PATH`
+- [ ] `pre-commit` installed (`pip install pre-commit`)
+- [ ] `../pytoyoda/` directory present relative to `mytoyota-cli/` — this is the API reference; agents will not proceed without it
+
+The orchestrator should verify these before spawning Phase 1.
+
+---
+
+## Orchestration
+
+This section is for the **orchestrating agent** coordinating the overall implementation. If you are an implementing or review agent, skip to Agent Workflow below.
+
+### Agent Types and Starting Prompts
+
+**Implementing agent** — claims and builds one specific phase. Start with:
+> "You are implementing mytoyota-cli. Read `.plans/master.md` and follow the Agent Workflow to claim and complete **Phase N: \<Name\>**. The project root is `mytoyota-cli/`."
+
+Always pass the explicit phase number — never ask the agent to self-select. This prevents race conditions when multiple agents are running in parallel.
+
+**Review agent** — reviews one PR. Start with:
+> "You are reviewing a mytoyota-cli PR. PR number: `<N>`. Read `.plans/review.md` and complete the review."
+
+### Orchestration Loop
+
+Repeat until all 7 phases are `complete`:
+
+1. Read the Phase Status Overview table in `master.md`
+2. **If any phase is `blocked`** → stop, notify the human, wait for resolution before continuing
+3. **Determine what to spawn:**
+   - Any phase that is `not started` with all dependencies `complete` → spawn an implementing agent with that specific phase number
+   - When Phase 3 becomes `complete`: spawn implementing agents for **both Phase 4 and Phase 5 simultaneously**, each with their explicit phase number
+   - Any phase that is `awaiting review` → extract the PR number and spawn a review agent
+   - Note: Phase 1 goes directly to `complete` (no PR, no review) — the orchestrator does not need to spawn a review agent for it
+4. **Wait for each agent to finish**, then re-read `master.md` and repeat
+
+**Extracting a PR number** for a phase in `awaiting review`:
+```bash
+gh pr list --head phase/<N>-<short-name> --json number --jq '.[0].number'
+```
+The branch name is in the Phase Status table.
+
+### Human Touchpoints
+
+Pause and wait for a human at:
+- **PR merge** — after the review agent approves a PR, a human must merge it. Poll until merged:
+  ```bash
+  gh pr view <number> --json state --jq '.state'
+  # wait until "MERGED"
+  ```
+  After merge, the review agent marks the phase `complete`. Only then is the next dependent phase unlocked.
+- **Blocked phase** — stop all spawning, surface the blocker, wait for human resolution
+
+### Recovery
+
+If a phase is stuck (agent crashed or stopped without completing):
+
+| Stuck state | Recovery action |
+|---|---|
+| `in progress`, no recent commits | Spawn a new implementing agent — it re-reads the phase plan and resumes |
+| `awaiting review`, no open PR | Spawn a new implementing agent — it re-opens the PR |
+| `awaiting review`, PR open | Spawn a review agent for the existing PR number |
+
+---
+
+## Agent Workflow
+
+### Step 1 — Find an actionable phase
+
+Read the Phase Status Overview table. A phase is **actionable** if:
+- Its status is `not started`
+- Every phase listed in its **Depends on** column has status `complete`
+
+If no actionable phases exist → output `"No actionable phases. All phases are either in progress, blocked, or complete."` and stop.
+
+### Step 2 — Claim the phase
+
+Select the lowest-numbered actionable phase that is not already `in progress`. **Exception:** if Phase 4 is `in progress`, a second agent may claim Phase 5 without waiting for Phase 4 to complete — they are explicitly parallel.
+
+Before claiming, re-read this file to confirm no other agent has claimed it since you last read it.
+
+Update the Phase Status Overview table:
+- Set **Status** to `in progress`
+- Set **Branch** to `phase/<N>-<short-name>` (e.g. `phase/3-vehicles-status`)
+- Set **Plan document** to `phases/phase-<N>-<short-name>.md`
+
+Commit this change directly to `main`. Since you will be working in a worktree, `master.md` updates must be committed from the **main project directory**, not from the worktree:
+
+```bash
+# From inside the worktree, edit and commit master.md via the main checkout:
+git -C ../mytoyota-cli add .plans/master.md
+git -C ../mytoyota-cli commit -m "chore: mark phase N as in progress"
+git -C ../mytoyota-cli push
+```
+
+### Step 3 — Set up the worktree and phase plan
+
+Create a git worktree from the project root:
+```bash
+git worktree add ../mytoyota-cli-phase-N phase/<N>-<short-name>
+```
+
+Create the phase plan at `.plans/phases/phase-<N>-<short-name>.md` using the Phase Plan Template below. Read [spec.md](spec.md) for the technical details of the phase. Read [workflow.md](workflow.md) for engineering conventions. Commit the phase plan to the phase branch.
+
+---
+
+**Phase 1 bootstrap exception**
+
+Phase 1 cannot follow the standard workflow above because no git repository exists yet. Use this flow instead:
+
+1. Work directly in the `mytoyota-cli/` directory (no worktree)
+2. `git init && git checkout -b main`
+3. `git remote add origin https://github.com/Stopa/mytoyota-cli`
+4. Do all Phase 1 implementation work
+5. Before the first commit, create the phase plan at `.plans/phases/phase-1-foundation.md` and ensure `.plans/` will be committed
+6. Commit all work to `main` directly (no separate branch, no PR)
+7. `git push -u origin main`
+8. Update the Phase Status Overview table: set Phase 1 to `complete`, fill in branch (`main`) and plan document
+9. Commit and push: `chore: mark phase 1 as complete`
+
+From Phase 2 onward, the standard workflow applies.
+
+### Step 4 — Implement
+
+Work within the phase worktree. Commit early and often. Update the phase plan as you go — record decisions, progress, and blockers.
+
+After your first commit, push the branch and open a draft PR:
+```bash
+git push -u origin phase/<N>-<short-name>
+gh pr create --draft --title "Phase N: <Name>" --body "Implements Phase N per .plans/spec.md"
+```
+Record the PR URL in the phase plan under **Links**.
+
+Before considering a phase complete, all of the following must pass:
+1. `ruff check .`
+2. `ruff format --check .`
+3. `pytest --cov=mytoyota --cov-fail-under=80`
+4. `poetry build`
+5. Pre-commit hooks pass on all committed files
+
+Iterate until all checks pass. Do not proceed to step 5 with known failures.
+
+### If blocked
+
+If you cannot proceed due to a missing dependency, unclear spec, or external blocker:
+
+1. Set the phase status to `blocked` in the Phase Status Overview table
+2. Add a **Blockers** section to the phase plan document describing what is blocking and what is needed to unblock
+3. Commit: `chore: mark phase N as blocked`
+4. Stop — do not attempt to work around the blocker
+
+A human must resolve the blocker before the phase can resume. Once resolved, set status back to `in progress` and continue.
+
+### Step 5 — Submit for review
+
+1. Update the phase plan: record final notes
+2. Convert the PR from draft to ready for review
+3. Update the Phase Status Overview table on `main`: set **Status** to `awaiting review`
+4. Commit and push from the main project directory:
+   ```bash
+   git -C ../mytoyota-cli add .plans/master.md
+   git -C ../mytoyota-cli commit -m "chore: mark phase N as awaiting review"
+   git -C ../mytoyota-cli push
+   ```
+5. Stop — a review agent will take it from here
+
+### Step 6 — Address review feedback (if requested)
+
+If the review agent requested changes:
+1. The phase status will have been set back to `in progress` by the review agent
+2. Re-read the review comments on the PR: `gh pr view <number> --comments`
+3. Address all **issues** (must-fix items) in the phase worktree
+4. Push the fixes and re-request review by commenting on the PR
+5. Return to step 5 when all quality gates pass again
+
+### After human merge (review agent responsibility)
+
+Once the PR is approved by the review agent and merged by a human, the review agent updates `master.md`:
+- Set **Status** to `complete`
+- Commit directly to `main`:
+  ```bash
+  git -C ../mytoyota-cli add .plans/master.md
+  git -C ../mytoyota-cli commit -m "chore: mark phase N as complete"
+  git -C ../mytoyota-cli push
+  ```
+
+---
+
+## Phase Plan Template
+
+```markdown
+# Phase N: <Name> — Implementation Plan
+
+## Status
+in progress | awaiting review | complete | blocked
+
+## Overview
+What this phase covers and why it exists.
+
+## Dependencies
+- Phase N must be complete (link to its plan)
+
+## Acceptance Criteria
+All must be true before this phase is marked complete:
+- [ ] All quality gates pass (see Step 4 in master.md)
+- [ ] <phase-specific criteria from spec.md>
+
+## Task Breakdown
+- [ ] Task 1
+- [ ] Task 2
+
+## Progress Notes
+Running log of decisions made, approaches taken, blockers encountered.
+
+## Links
+- Master plan: ../master.md
+- Spec: ../spec.md
+- Workflow: ../workflow.md
+- Branch: phase/<N>-<short-name>
+- PR: (add when opened)
+```
