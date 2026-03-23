@@ -1,0 +1,43 @@
+[project]
+name = "mytoyota-cli"
+version = "0.1.0"
+description = "CLI tool for Toyota Connected Services (EU)"
+authors = [{ name = "Stepan Bolotnikov" }]
+license = { text = "MIT" }
+readme = "README.md"
+requires-python = ">=3.10,<4.0"
+dependencies = [
+    "typer[all]>=0.9",
+    "httpx>=0.27",
+    "pyjwt>=2.8",
+    "pydantic>=2.0",
+    "loguru>=0.7",
+]
+
+[project.scripts]
+toyota = "mytoyota.cli.main:app"
+
+[tool.poetry]
+packages = [{ include = "mytoyota" }]
+
+[tool.poetry.group.dev.dependencies]
+pytest = ">=8.0"
+pytest-asyncio = ">=0.23"
+pytest-cov = ">=5.0"
+respx = ">=0.21"
+ruff = ">=0.9"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
