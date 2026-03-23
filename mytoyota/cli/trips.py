@@ -1,0 +1,257 @@
+"""toyota trips subcommands: list, summary."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import sys
+from datetime import date
+from typing import Annotated
+
+import typer
+
+from mytoyota.core import auth as core_auth
+from mytoyota.core import envelope as env
+from mytoyota.core import trips as core_trips
+from mytoyota.core import vehicles as core_vehicles
+from mytoyota.core.client import ToyotaApiError, ToyotaClient
+
+app = typer.Typer(
+    name="trips",
+    help="View trip history and summaries.",
+    no_args_is_help=True,
+)
+
+
+def _get_state() -> dict:
+    from mytoyota.cli.main import _get_state as _gs
+
+    return _gs()
+
+
+def _emit_and_exit(data: dict, exit_code: int = 0) -> None:
+    print(json.dumps(data, indent=2))
+    sys.exit(exit_code)
+
+
+@app.command("list")
+def trips_list(
+    vin: Annotated[
+        str | None,
+        typer.Option("--vin", help="VIN of the vehicle.", show_default=False),
+    ] = None,
+    from_date: Annotated[
+        str | None,
+        typer.Option(
+            "--from",
+            help="Start date in YYYY-MM-DD format. Defaults to today minus 30 days.",
+            show_default=False,
+        ),
+    ] = None,
+    to_date: Annotated[
+        str | None,
+        typer.Option(
+            "--to",
+            help="End date in YYYY-MM-DD format. Defaults to today.",
+            show_default=False,
+        ),
+    ] = None,
+    routes: Annotated[
+        bool,
+        typer.Option("--routes", help="Include per-trip route geometry in response."),
+    ] = False,
+) -> None:
+    """List trips for a vehicle (default: last 30 days)."""
+    asyncio.run(_trips_list(vin, from_date, to_date, routes))
+
+
+async def _trips_list(
+    vin_flag: str | None,
+    from_str: str | None,
+    to_str: str | None,
+    routes: bool,
+) -> None:
+    state = _get_state()
+    debug = state.get("debug", False)
+    auth_path = core_auth.get_auth_path(state.get("auth_file"))
+    config_path = state.get("config_file")
+
+    # Parse dates
+    from_date: date | None = None
+    to_date: date | None = None
+    if from_str:
+        try:
+            from_date = date.fromisoformat(from_str)
+        except ValueError:
+            _emit_and_exit(
+                env.error("invalid_input", f"Invalid --from date '{from_str}'. Use YYYY-MM-DD."),
+                exit_code=1,
+            )
+            return
+    if to_str:
+        try:
+            to_date = date.fromisoformat(to_str)
+        except ValueError:
+            _emit_and_exit(
+                env.error("invalid_input", f"Invalid --to date '{to_str}'. Use YYYY-MM-DD."),
+                exit_code=1,
+            )
+            return
+
+    try:
+        token_data = await core_auth.get_valid_token(auth_path)
+    except core_auth.NotAuthenticatedError as exc:
+        _emit_and_exit(env.error(exc.code, exc.message), exit_code=1)
+        return
+    except core_auth.TokenExpiredError as exc:
+        _emit_and_exit(env.error(exc.code, exc.message), exit_code=1)
+        return
+    except json.JSONDecodeError:
+        if debug:
+            import traceback
+
+            traceback.print_exc(file=sys.stderr)
+        _emit_and_exit(env.error("invalid_config", "Token file is malformed JSON."), exit_code=1)
+        return
+
+    client = ToyotaClient(
+        access_token=token_data["access_token"],
+        uuid=token_data["uuid"],
+    )
+
+    try:
+        vin, warnings = await core_vehicles.resolve_vin(
+            client, vin_flag=vin_flag, config_path=config_path
+        )
+    except core_vehicles.NoVehiclesError as exc:
+        _emit_and_exit(env.error(exc.code, exc.message), exit_code=1)
+        return
+    except core_vehicles.VehicleNotFoundError as exc:
+        _emit_and_exit(env.error(exc.code, exc.message), exit_code=1)
+        return
+    except ToyotaApiError as exc:
+        if debug:
+            import traceback
+
+            traceback.print_exc(file=sys.stderr)
+        _emit_and_exit(env.error("api_error", f"Toyota API error: {exc.message}"), exit_code=1)
+        return
+
+    try:
+        data = await core_trips.list_trips(
+            client,
+            vin=vin,
+            from_date=from_date,
+            to_date=to_date,
+            route=routes,
+        )
+    except ToyotaApiError as exc:
+        if debug:
+            import traceback
+
+            traceback.print_exc(file=sys.stderr)
+        _emit_and_exit(env.error("api_error", f"Toyota API error: {exc.message}"), exit_code=1)
+        return
+    except Exception as exc:
+        if debug:
+            import traceback
+
+            traceback.print_exc(file=sys.stderr)
+        _emit_and_exit(env.error("unknown_error", str(exc)), exit_code=1)
+        return
+
+    _emit_and_exit(env.ok({"vin": vin, "trips": data}, warnings=warnings))
+
+
+@app.command("summary")
+def trips_summary(
+    vin: Annotated[
+        str | None,
+        typer.Option("--vin", help="VIN of the vehicle.", show_default=False),
+    ] = None,
+    period: Annotated[
+        str,
+        typer.Option(
+            "--period",
+            help="Period to summarise: day, week, month, year.",
+        ),
+    ] = "month",
+) -> None:
+    """Show trip summary for a period (default: current month)."""
+    asyncio.run(_trips_summary(vin, period))
+
+
+async def _trips_summary(vin_flag: str | None, period: str) -> None:
+    state = _get_state()
+    debug = state.get("debug", False)
+    auth_path = core_auth.get_auth_path(state.get("auth_file"))
+    config_path = state.get("config_file")
+
+    valid_periods = {"day", "week", "month", "year"}
+    if period not in valid_periods:
+        _emit_and_exit(
+            env.error(
+                "invalid_input",
+                f"Invalid period '{period}'. Must be one of: day, week, month, year.",
+            ),
+            exit_code=1,
+        )
+        return
+
+    try:
+        token_data = await core_auth.get_valid_token(auth_path)
+    except core_auth.NotAuthenticatedError as exc:
+        _emit_and_exit(env.error(exc.code, exc.message), exit_code=1)
+        return
+    except core_auth.TokenExpiredError as exc:
+        _emit_and_exit(env.error(exc.code, exc.message), exit_code=1)
+        return
+    except json.JSONDecodeError:
+        if debug:
+            import traceback
+
+            traceback.print_exc(file=sys.stderr)
+        _emit_and_exit(env.error("invalid_config", "Token file is malformed JSON."), exit_code=1)
+        return
+
+    client = ToyotaClient(
+        access_token=token_data["access_token"],
+        uuid=token_data["uuid"],
+    )
+
+    try:
+        vin, warnings = await core_vehicles.resolve_vin(
+            client, vin_flag=vin_flag, config_path=config_path
+        )
+    except core_vehicles.NoVehiclesError as exc:
+        _emit_and_exit(env.error(exc.code, exc.message), exit_code=1)
+        return
+    except core_vehicles.VehicleNotFoundError as exc:
+        _emit_and_exit(env.error(exc.code, exc.message), exit_code=1)
+        return
+    except ToyotaApiError as exc:
+        if debug:
+            import traceback
+
+            traceback.print_exc(file=sys.stderr)
+        _emit_and_exit(env.error("api_error", f"Toyota API error: {exc.message}"), exit_code=1)
+        return
+
+    try:
+        data = await core_trips.get_summary(client, vin=vin, period=period)
+    except ToyotaApiError as exc:
+        if debug:
+            import traceback
+
+            traceback.print_exc(file=sys.stderr)
+        _emit_and_exit(env.error("api_error", f"Toyota API error: {exc.message}"), exit_code=1)
+        return
+    except Exception as exc:
+        if debug:
+            import traceback
+
+            traceback.print_exc(file=sys.stderr)
+        _emit_and_exit(env.error("unknown_error", str(exc)), exit_code=1)
+        return
+
+    _emit_and_exit(env.ok({"vin": vin, "period": period, "summary": data}, warnings=warnings))
