@@ -133,7 +133,7 @@ async def test_refresh_electric_realtime_status_returns_dict(client):
         )
         result = await refresh_electric_realtime_status(client, "VIN1234567890")
 
-    assert result["status"] == "OK"
+    assert result["status"] == "command_queued"
     assert "message" in result
 
 
@@ -259,6 +259,7 @@ def test_cli_electric_refresh_always_includes_12v_warning(valid_token_file):
     data = json.loads(result.output)
     assert data["ok"] is True
     assert EV_12V_WARNING in data["warnings"]
+    assert data["data"]["status"] == "command_queued"
 
 
 def test_cli_electric_refresh_12v_warning_always_present_even_with_auto_select(valid_token_file):
