@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 import respx
@@ -479,5 +480,119 @@ class TestCLIRemote:
 
         result = run_remote(["lock", "--vin", SAMPLE_VIN], valid_token_file, tmp_config_path)
         output = json.loads(result.output)
+        assert output["ok"] is False
+        assert output["error"]["code"] == "unknown_error"
+
+
+def _parse_first_json(text: str) -> dict:
+    """Parse the first JSON object from output that may also contain a traceback."""
+    obj, _ = json.JSONDecoder().raw_decode(text.strip())
+    return obj  # type: ignore[return-value]
+
+
+class TestCLIRemoteErrorPaths:
+    """Cover the remaining error branches in cli/remote.py."""
+
+    def test_token_expired_error(self, expired_token_file: Path, tmp_config_path: Path) -> None:
+        from mytoyota.core.auth import TokenExpiredError
+
+        with patch("mytoyota.core.auth.get_valid_token", side_effect=TokenExpiredError()):
+            result = run_remote(["lock", "--vin", SAMPLE_VIN], expired_token_file, tmp_config_path)
+        output = json.loads(result.output)
+        assert output["ok"] is False
+        assert output["error"]["code"] == "token_expired"
+
+    def test_malformed_token_debug_mode(self, tmp_auth_path: Path, tmp_config_path: Path) -> None:
+        tmp_auth_path.write_text("not-valid-json{")
+        from mytoyota.cli.main import app
+
+        result = runner.invoke(
+            app,
+            ["--debug", "--auth-file", str(tmp_auth_path), "remote", "lock", "--vin", SAMPLE_VIN],
+            catch_exceptions=False,
+        )
+        output = _parse_first_json(result.output)
+        assert output["ok"] is False
+        assert output["error"]["code"] == "invalid_config"
+
+    @respx.mock
+    def test_vehicle_api_error_debug_mode(
+        self, valid_token_file: Path, tmp_config_path: Path
+    ) -> None:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=Response(500, text="Internal Server Error")
+        )
+        from mytoyota.cli.main import app
+
+        result = runner.invoke(
+            app,
+            [
+                "--debug",
+                "--auth-file",
+                str(valid_token_file),
+                "remote",
+                "lock",
+                "--vin",
+                SAMPLE_VIN,
+            ],
+            catch_exceptions=False,
+        )
+        output = _parse_first_json(result.output)
+        assert output["ok"] is False
+        assert output["error"]["code"] == "api_error"
+
+    @respx.mock
+    def test_command_api_error_debug_mode(
+        self, valid_token_file: Path, tmp_config_path: Path
+    ) -> None:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=Response(200, json={"payload": [{"vin": SAMPLE_VIN}]})
+        )
+        respx.post(f"{API_BASE_URL}{VEHICLE_COMMAND_ENDPOINT}").mock(
+            return_value=Response(503, text="Service Unavailable")
+        )
+        from mytoyota.cli.main import app
+
+        result = runner.invoke(
+            app,
+            [
+                "--debug",
+                "--auth-file",
+                str(valid_token_file),
+                "remote",
+                "lock",
+                "--vin",
+                SAMPLE_VIN,
+            ],
+            catch_exceptions=False,
+        )
+        output = _parse_first_json(result.output)
+        assert output["ok"] is False
+        assert output["error"]["code"] == "api_error"
+
+    @respx.mock
+    def test_unknown_error_debug_mode(self, valid_token_file: Path, tmp_config_path: Path) -> None:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=Response(200, json={"payload": [{"vin": SAMPLE_VIN}]})
+        )
+        respx.post(f"{API_BASE_URL}{VEHICLE_COMMAND_ENDPOINT}").mock(
+            side_effect=RuntimeError("unexpected boom")
+        )
+        from mytoyota.cli.main import app
+
+        result = runner.invoke(
+            app,
+            [
+                "--debug",
+                "--auth-file",
+                str(valid_token_file),
+                "remote",
+                "lock",
+                "--vin",
+                SAMPLE_VIN,
+            ],
+            catch_exceptions=False,
+        )
+        output = _parse_first_json(result.output)
         assert output["ok"] is False
         assert output["error"]["code"] == "unknown_error"

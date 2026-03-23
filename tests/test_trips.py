@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from datetime import date, timedelta
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 import respx
@@ -544,3 +545,278 @@ class TestCLITripsListVehicleErrors:
         called_url = str(route.calls[0].request.url)
         assert "from=2026-01-01" in called_url
         assert "to=2026-01-31" in called_url
+
+
+def _parse_first_json(text: str) -> dict:
+    """Parse the first JSON object from output that may also contain a traceback."""
+    obj, _ = json.JSONDecoder().raw_decode(text.strip())
+    return obj  # type: ignore[return-value]
+
+
+class TestCLITripsErrorPaths:
+    """Cover the remaining error branches in cli/trips.py."""
+
+    def test_list_token_expired(self, expired_token_file: Path, tmp_config_path: Path) -> None:
+        from mytoyota.core.auth import TokenExpiredError
+
+        with patch("mytoyota.core.auth.get_valid_token", side_effect=TokenExpiredError()):
+            result = run_trips(["list", "--vin", SAMPLE_VIN], expired_token_file, tmp_config_path)
+        output = json.loads(result.output)
+        assert output["ok"] is False
+        assert output["error"]["code"] == "token_expired"
+
+    def test_summary_token_expired(self, expired_token_file: Path, tmp_config_path: Path) -> None:
+        from mytoyota.core.auth import TokenExpiredError
+
+        with patch("mytoyota.core.auth.get_valid_token", side_effect=TokenExpiredError()):
+            result = run_trips(
+                ["summary", "--vin", SAMPLE_VIN], expired_token_file, tmp_config_path
+            )
+        output = json.loads(result.output)
+        assert output["ok"] is False
+        assert output["error"]["code"] == "token_expired"
+
+    def test_list_malformed_token_debug(self, tmp_auth_path: Path, tmp_config_path: Path) -> None:
+        tmp_auth_path.write_text("not-valid-json{")
+        from mytoyota.cli.main import app
+
+        result = runner.invoke(
+            app,
+            [
+                "--debug",
+                "--auth-file",
+                str(tmp_auth_path),
+                "trips",
+                "list",
+                "--vin",
+                SAMPLE_VIN,
+            ],
+            catch_exceptions=False,
+        )
+        output = _parse_first_json(result.output)
+        assert output["ok"] is False
+        assert output["error"]["code"] == "invalid_config"
+
+    def test_summary_malformed_token_debug(
+        self, tmp_auth_path: Path, tmp_config_path: Path
+    ) -> None:
+        tmp_auth_path.write_text("not-valid-json{")
+        from mytoyota.cli.main import app
+
+        result = runner.invoke(
+            app,
+            [
+                "--debug",
+                "--auth-file",
+                str(tmp_auth_path),
+                "trips",
+                "summary",
+                "--vin",
+                SAMPLE_VIN,
+            ],
+            catch_exceptions=False,
+        )
+        output = _parse_first_json(result.output)
+        assert output["ok"] is False
+        assert output["error"]["code"] == "invalid_config"
+
+    @respx.mock
+    def test_list_vehicle_api_error_debug(
+        self, valid_token_file: Path, tmp_config_path: Path
+    ) -> None:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=Response(500, text="Internal Server Error")
+        )
+        from mytoyota.cli.main import app
+
+        result = runner.invoke(
+            app,
+            [
+                "--debug",
+                "--auth-file",
+                str(valid_token_file),
+                "trips",
+                "list",
+                "--vin",
+                SAMPLE_VIN,
+            ],
+            catch_exceptions=False,
+        )
+        output = _parse_first_json(result.output)
+        assert output["ok"] is False
+        assert output["error"]["code"] == "api_error"
+
+    @respx.mock
+    def test_summary_vehicle_api_error_debug(
+        self, valid_token_file: Path, tmp_config_path: Path
+    ) -> None:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=Response(500, text="Internal Server Error")
+        )
+        from mytoyota.cli.main import app
+
+        result = runner.invoke(
+            app,
+            [
+                "--debug",
+                "--auth-file",
+                str(valid_token_file),
+                "trips",
+                "summary",
+                "--vin",
+                SAMPLE_VIN,
+            ],
+            catch_exceptions=False,
+        )
+        output = _parse_first_json(result.output)
+        assert output["ok"] is False
+        assert output["error"]["code"] == "api_error"
+
+    @respx.mock
+    def test_list_trips_api_error_debug(
+        self, valid_token_file: Path, tmp_config_path: Path
+    ) -> None:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=Response(200, json={"payload": [{"vin": SAMPLE_VIN}]})
+        )
+        respx.get(f"{API_BASE_URL}{VEHICLE_TRIPS_ENDPOINT}").mock(
+            return_value=Response(503, text="Service Unavailable")
+        )
+        from mytoyota.cli.main import app
+
+        result = runner.invoke(
+            app,
+            [
+                "--debug",
+                "--auth-file",
+                str(valid_token_file),
+                "trips",
+                "list",
+                "--vin",
+                SAMPLE_VIN,
+            ],
+            catch_exceptions=False,
+        )
+        output = _parse_first_json(result.output)
+        assert output["ok"] is False
+        assert output["error"]["code"] == "api_error"
+
+    @respx.mock
+    def test_list_trips_unknown_error_debug(
+        self, valid_token_file: Path, tmp_config_path: Path
+    ) -> None:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=Response(200, json={"payload": [{"vin": SAMPLE_VIN}]})
+        )
+        respx.get(f"{API_BASE_URL}{VEHICLE_TRIPS_ENDPOINT}").mock(
+            side_effect=RuntimeError("unexpected boom")
+        )
+        from mytoyota.cli.main import app
+
+        result = runner.invoke(
+            app,
+            [
+                "--debug",
+                "--auth-file",
+                str(valid_token_file),
+                "trips",
+                "list",
+                "--vin",
+                SAMPLE_VIN,
+            ],
+            catch_exceptions=False,
+        )
+        output = _parse_first_json(result.output)
+        assert output["ok"] is False
+        assert output["error"]["code"] == "unknown_error"
+
+    @respx.mock
+    def test_summary_trips_api_error_debug(
+        self, valid_token_file: Path, tmp_config_path: Path
+    ) -> None:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=Response(200, json={"payload": [{"vin": SAMPLE_VIN}]})
+        )
+        respx.get(f"{API_BASE_URL}{VEHICLE_TRIPS_ENDPOINT}").mock(
+            return_value=Response(503, text="Service Unavailable")
+        )
+        from mytoyota.cli.main import app
+
+        result = runner.invoke(
+            app,
+            [
+                "--debug",
+                "--auth-file",
+                str(valid_token_file),
+                "trips",
+                "summary",
+                "--vin",
+                SAMPLE_VIN,
+            ],
+            catch_exceptions=False,
+        )
+        output = _parse_first_json(result.output)
+        assert output["ok"] is False
+        assert output["error"]["code"] == "api_error"
+
+    @respx.mock
+    def test_summary_unknown_error_debug(
+        self, valid_token_file: Path, tmp_config_path: Path
+    ) -> None:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=Response(200, json={"payload": [{"vin": SAMPLE_VIN}]})
+        )
+        respx.get(f"{API_BASE_URL}{VEHICLE_TRIPS_ENDPOINT}").mock(
+            side_effect=RuntimeError("unexpected boom")
+        )
+        from mytoyota.cli.main import app
+
+        result = runner.invoke(
+            app,
+            [
+                "--debug",
+                "--auth-file",
+                str(valid_token_file),
+                "trips",
+                "summary",
+                "--vin",
+                SAMPLE_VIN,
+            ],
+            catch_exceptions=False,
+        )
+        output = _parse_first_json(result.output)
+        assert output["ok"] is False
+        assert output["error"]["code"] == "unknown_error"
+
+    def test_summary_invalid_period_return(
+        self, valid_token_file: Path, tmp_config_path: Path
+    ) -> None:
+        """Covers the 'return' line after invalid period check in _trips_summary."""
+        result = run_trips(
+            ["summary", "--vin", SAMPLE_VIN, "--period", "decade"],
+            valid_token_file,
+            tmp_config_path,
+        )
+        output = json.loads(result.output)
+        assert output["ok"] is False
+        assert output["error"]["code"] == "invalid_input"
+
+    @respx.mock
+    def test_list_no_vehicles_error(self, valid_token_file: Path, tmp_config_path: Path) -> None:
+        """Covers NoVehiclesError branch in _trips_list (line 128)."""
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=Response(200, json={"payload": []})
+        )
+        result = run_trips(["list", "--vin", SAMPLE_VIN], valid_token_file, tmp_config_path)
+        output = json.loads(result.output)
+        assert output["ok"] is False
+
+    @respx.mock
+    def test_summary_no_vehicles_error(self, valid_token_file: Path, tmp_config_path: Path) -> None:
+        """Covers NoVehiclesError branch in _trips_summary (line 227)."""
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=Response(200, json={"payload": []})
+        )
+        result = run_trips(["summary", "--vin", SAMPLE_VIN], valid_token_file, tmp_config_path)
+        output = json.loads(result.output)
+        assert output["ok"] is False
