@@ -1,7 +1,7 @@
 # Phase 3: Vehicles & Status — Implementation Plan
 
 ## Status
-in progress
+awaiting review
 
 ## Overview
 This phase adds vehicle listing, VIN resolution, and the status command. It builds
@@ -21,12 +21,12 @@ All must be true before this phase is marked complete:
 
 ## Task Breakdown
 - [x] Create phase plan document
-- [ ] `core/vehicles.py` — `list_vehicles()`, VIN resolution (all 4 paths)
-- [ ] `cli/vehicles.py` — `toyota vehicles list/use`
-- [ ] `core/status.py` — `get_status()` (telemetry, location, lock status, health)
-- [ ] `cli/status.py` — `toyota status`
-- [ ] Tests: VIN resolution order, warning on auto-select, status output shape
-- [ ] All quality gates pass
+- [x] `core/vehicles.py` — `list_vehicles()`, VIN resolution (all 4 paths)
+- [x] `cli/vehicles.py` — `toyota vehicles list/use`
+- [x] `core/status.py` — `get_status()` (telemetry, location, lock status, health)
+- [x] `cli/status.py` — `toyota status`
+- [x] Tests: VIN resolution order, warning on auto-select, status output shape
+- [x] All quality gates pass
 
 ## Progress Notes
 - Endpoints used:
@@ -44,4 +44,4 @@ All must be true before this phase is marked complete:
 - Spec: ../spec.md
 - Workflow: ../workflow.md
 - Branch: phase/3-vehicles-status
-- PR: (add when opened)
+- PR: https://github.com/Stopa/mytoyota-cli/pull/2
