@@ -61,9 +61,9 @@ async def refresh_electric_realtime_status(client: ToyotaClient, vin: str) -> di
         ToyotaApiError: If the API call returns a non-2xx response.
 
     """
-    raw = await client.post(VEHICLE_GLOBAL_REMOTE_ELECTRIC_REALTIME_STATUS_ENDPOINT, vin=vin)
+    await client.post(VEHICLE_GLOBAL_REMOTE_ELECTRIC_REALTIME_STATUS_ENDPOINT, vin=vin)
     return {
-        "status": raw.get("status"),
+        "status": "command_queued",
         "message": "Real-time EV status refresh requested. The vehicle may take a moment to respond.",
     }
 
