@@ -19,7 +19,7 @@ This table is the single source of truth for phase progress. Agents must update 
 |---|---|---|---|---|---|
 | 1 | Foundation | complete | — | phases/phase-1-foundation.md | main |
 | 2 | HTTP Client & API Layer | complete | 1 | phases/phase-2-http-client.md | phase/2-http-client |
-| 3 | Vehicles & Status | awaiting review | 2 | phases/phase-3-vehicles-status.md | phase/3-vehicles-status |
+| 3 | Vehicles & Status | complete | 2 | phases/phase-3-vehicles-status.md | phase/3-vehicles-status |
 | 4 | Electric & Climate | not started | 3 | — | — |
 | 5 | Trips & Remote Commands | not started | 3 | — | — |
 | 6 | Polish | not started | 3, 4, 5 | — | — |
