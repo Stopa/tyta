@@ -21,7 +21,7 @@ This table is the single source of truth for phase progress. Agents must update 
 | 2 | HTTP Client & API Layer | complete | 1 | phases/phase-2-http-client.md | phase/2-http-client |
 | 3 | Vehicles & Status | complete | 2 | phases/phase-3-vehicles-status.md | phase/3-vehicles-status |
 | 4 | Electric & Climate | not started | 3 | — | — |
-| 5 | Trips & Remote Commands | not started | 3 | — | — |
+| 5 | Trips & Remote Commands | in progress | 3 | phases/phase-5-trips-remote.md | phase/5-trips-remote |
 | 6 | Polish | not started | 3, 4, 5 | — | — |
 | 7 | CI/CD & Publishing | not started | 6 | — | — |
 
