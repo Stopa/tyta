@@ -17,7 +17,7 @@ This table is the single source of truth for phase progress. Agents must update 
 
 | # | Phase | Status | Depends on | Plan document | Branch |
 |---|---|---|---|---|---|
-| 1 | Foundation | in progress | — | phases/phase-1-foundation.md | main |
+| 1 | Foundation | complete | — | phases/phase-1-foundation.md | main |
 | 2 | HTTP Client & API Layer | not started | 1 | — | — |
 | 3 | Vehicles & Status | not started | 2 | — | — |
 | 4 | Electric & Climate | not started | 3 | — | — |
