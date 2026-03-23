@@ -92,12 +92,16 @@ def emit_error(code: str, message: str, debug: bool = False) -> None:
 # Import and register sub-apps after defining the root app to avoid circular imports
 def _register_subapps() -> None:
     from mytoyota.cli import auth as auth_cli
+    from mytoyota.cli import climate as climate_cli
+    from mytoyota.cli import electric as electric_cli
     from mytoyota.cli import status as status_cli
     from mytoyota.cli import vehicles as vehicles_cli
 
     app.add_typer(auth_cli.app, name="auth")
     app.add_typer(vehicles_cli.app, name="vehicles")
     app.add_typer(status_cli.app, name="status")
+    app.add_typer(electric_cli.app, name="electric")
+    app.add_typer(climate_cli.app, name="climate")
 
 
 _register_subapps()
