@@ -22,7 +22,7 @@ This table is the single source of truth for phase progress. Agents must update 
 | 3 | Vehicles & Status | complete | 2 | phases/phase-3-vehicles-status.md | phase/3-vehicles-status |
 | 4 | Electric & Climate | complete | 3 | phases/phase-4-electric-climate.md | phase/4-electric-climate |
 | 5 | Trips & Remote Commands | complete | 3 | phases/phase-5-trips-remote.md | phase/5-trips-remote |
-| 6 | Polish | in progress | 3, 4, 5 | phases/phase-6-polish.md | phase/6-polish |
+| 6 | Polish | awaiting review | 3, 4, 5 | phases/phase-6-polish.md | phase/6-polish |
 | 7 | CI/CD & Publishing | not started | 6 | — | — |
 
 **Status values:** `not started` | `in progress` | `awaiting review` | `complete` | `blocked`
