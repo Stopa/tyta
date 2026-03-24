@@ -1,7 +1,7 @@
 # Phase 16: Shell Completions — Implementation Plan
 
 ## Status
-not started
+in progress
 
 ## Overview
 Enable Typer's built-in shell completion support so users can tab-complete `tyta` commands, subcommands, and flags in bash, zsh, and fish. This is a small quality-of-life improvement with no API or business logic changes.
