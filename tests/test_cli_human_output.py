@@ -1,0 +1,333 @@
+"""Smoke tests for human-readable CLI output (no --json flag).
+
+Verifies that:
+- exit_code == 0 for successful commands
+- stdout is non-empty
+- stdout does NOT start with '{' (i.e., not raw JSON)
+
+These tests confirm that the default output mode is human-readable rich text.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from unittest.mock import AsyncMock, patch
+
+import httpx
+import pytest
+import respx
+from typer.testing import CliRunner
+
+from tyta.cli.main import app
+from tyta.core.client import API_BASE_URL
+
+runner = CliRunner()
+
+SAMPLE_VIN = "VIN1234567890ABC"
+
+SAMPLE_VEHICLE = {
+    "vin": SAMPLE_VIN,
+    "nickName": "My Toyota",
+    "modelName": "Corolla",
+    "modelYear": "2023",
+    "color": "White",
+    "brand": "TOYOTA",
+    "fuelType": "Hybrid",
+    "evVehicle": False,
+}
+
+SAMPLE_ELECTRIC_STATUS = {
+    "status": "OK",
+    "payload": {
+        "batteryLevel": 80,
+        "chargeType": "AC",
+        "charginStatus": "Charging",
+        "evRange": 200,
+        "plugStatus": 1,
+        "remainingChargeTime": None,
+        "lastUpdated": "2026-03-24T10:00:00Z",
+    },
+}
+
+SAMPLE_TELEMETRY = {
+    "status": "OK",
+    "payload": {
+        "fuelType": "Hybrid",
+        "odometer": {"unit": "km", "value": 12345.0},
+        "fuelLevel": 80,
+        "timestamp": "2026-03-23T10:00:00Z",
+    },
+}
+
+SAMPLE_LOCATION = {
+    "status": "OK",
+    "payload": {
+        "lastTimestamp": "2026-03-23T10:00:00Z",
+        "vehicleLocation": {
+            "displayName": "123 Main St",
+            "latitude": 52.3,
+            "longitude": 4.9,
+            "locationAcquisitionDatetime": "2026-03-23T10:00:00Z",
+        },
+        "vin": SAMPLE_VIN,
+    },
+}
+
+SAMPLE_REMOTE_STATUS = {
+    "status": "OK",
+    "payload": {
+        "vehicleStatus": [],
+        "telemetry": {"odo": {"unit": "km", "value": 12345.0}},
+        "occurrenceDate": "2026-03-23T10:00:00Z",
+        "cautionOverallCount": 0,
+    },
+}
+
+SAMPLE_HEALTH = {
+    "status": "OK",
+    "payload": {
+        "vin": SAMPLE_VIN,
+        "warning": [],
+        "quantityOfEngOilIcon": [],
+        "wnglastUpdTime": "2026-03-23T10:00:00Z",
+    },
+}
+
+SAMPLE_CLIMATE_STATUS = {
+    "status": "OK",
+    "payload": {
+        "type": "C_ON",
+        "temperature": 22,
+        "temperatureUnit": "C",
+        "blowerStatus": "LOW",
+        "defrost": False,
+        "lastUpdated": "2026-03-24T10:00:00Z",
+    },
+}
+
+SAMPLE_CLIMATE_SETTINGS = {
+    "status": "OK",
+    "payload": {
+        "settingEnabled": True,
+        "temperature": 20.0,
+        "temperatureUnit": "C",
+        "acForElectricVehicle": True,
+    },
+}
+
+FAKE_ID_TOKEN = (
+    "eyJhbGciOiAiUlMyNTYiLCAidHlwIjogIkpXVCJ9"
+    ".eyJ1dWlkIjogInRlc3QtdXVpZC1mcm9tLWp3dCIsICJzdWIiOiAidGVzdEBleGFtcGxlLmNvbSJ9"
+    ".ZmFrZXNpZ25hdHVyZQ"
+)
+
+
+def _is_human(result) -> bool:
+    """Returns True if stdout is non-empty and does not start with '{'."""
+    return result.stdout.strip() != "" and not result.stdout.strip().startswith("{")
+
+
+# ---------------------------------------------------------------------------
+# Auth commands
+# ---------------------------------------------------------------------------
+
+
+class TestAuthHumanOutput:
+    def test_auth_status_human_output(self, tmp_auth_path: Path) -> None:
+        result = runner.invoke(app, ["--auth-file", str(tmp_auth_path), "auth", "status"])
+        assert result.exit_code == 0, result.output
+        assert _is_human(result), f"Expected human output, got: {result.stdout!r}"
+
+    def test_auth_logout_already_logged_out_human_output(self, tmp_auth_path: Path) -> None:
+        result = runner.invoke(app, ["--auth-file", str(tmp_auth_path), "auth", "logout"])
+        assert result.exit_code == 0, result.output
+        assert _is_human(result), f"Expected human output, got: {result.stdout!r}"
+
+    def test_auth_login_human_output(
+        self, tmp_auth_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        from datetime import datetime, timedelta, timezone
+
+        monkeypatch.setenv("TOYOTA_USERNAME", "user@example.com")
+        monkeypatch.setenv("TOYOTA_PASSWORD", "secret")
+
+        with patch(
+            "tyta.core.auth._full_auth_flow",
+            new=AsyncMock(
+                return_value={
+                    "username": "user@example.com",
+                    "access_token": "tok",
+                    "refresh_token": "rtok",
+                    "uuid": "uuid-abc",
+                    "expires_at": (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat(),
+                }
+            ),
+        ):
+            result = runner.invoke(app, ["--auth-file", str(tmp_auth_path), "auth", "login"])
+
+        assert result.exit_code == 0, result.output
+        assert _is_human(result), f"Expected human output, got: {result.stdout!r}"
+
+
+# ---------------------------------------------------------------------------
+# Vehicles commands
+# ---------------------------------------------------------------------------
+
+
+class TestVehiclesHumanOutput:
+    def test_vehicles_list_human_output(self, valid_token_file: Path) -> None:
+        with respx.mock:
+            respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+                return_value=httpx.Response(200, json={"payload": [SAMPLE_VEHICLE], "status": "OK"})
+            )
+            result = runner.invoke(app, ["--auth-file", str(valid_token_file), "vehicles", "list"])
+
+        assert result.exit_code == 0, result.output
+        assert _is_human(result), f"Expected human output, got: {result.stdout!r}"
+
+    def test_vehicles_use_human_output(self, valid_token_file: Path, tmp_config_path: Path) -> None:
+        with respx.mock:
+            respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+                return_value=httpx.Response(200, json={"payload": [SAMPLE_VEHICLE], "status": "OK"})
+            )
+            result = runner.invoke(
+                app,
+                [
+                    "--auth-file",
+                    str(valid_token_file),
+                    "--config-file",
+                    str(tmp_config_path),
+                    "vehicles",
+                    "use",
+                    SAMPLE_VIN,
+                ],
+            )
+
+        assert result.exit_code == 0, result.output
+        assert _is_human(result), f"Expected human output, got: {result.stdout!r}"
+
+
+# ---------------------------------------------------------------------------
+# Status command
+# ---------------------------------------------------------------------------
+
+
+class TestStatusHumanOutput:
+    def test_status_human_output(self, valid_token_file: Path) -> None:
+        with respx.mock:
+            respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+                return_value=httpx.Response(200, json={"payload": [SAMPLE_VEHICLE], "status": "OK"})
+            )
+            respx.get(f"{API_BASE_URL}/v3/telemetry").mock(
+                return_value=httpx.Response(200, json=SAMPLE_TELEMETRY)
+            )
+            respx.get(f"{API_BASE_URL}/v1/location").mock(
+                return_value=httpx.Response(200, json=SAMPLE_LOCATION)
+            )
+            respx.get(f"{API_BASE_URL}/v1/global/remote/status").mock(
+                return_value=httpx.Response(200, json=SAMPLE_REMOTE_STATUS)
+            )
+            respx.get(f"{API_BASE_URL}/v1/vehiclehealth/status").mock(
+                return_value=httpx.Response(200, json=SAMPLE_HEALTH)
+            )
+            result = runner.invoke(
+                app,
+                ["--auth-file", str(valid_token_file), "status", "--vin", SAMPLE_VIN],
+            )
+
+        assert result.exit_code == 0, result.output
+        assert _is_human(result), f"Expected human output, got: {result.stdout!r}"
+
+
+# ---------------------------------------------------------------------------
+# Electric commands
+# ---------------------------------------------------------------------------
+
+
+class TestElectricHumanOutput:
+    def _mock_vehicles(self):
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=httpx.Response(200, json={"payload": [SAMPLE_VEHICLE], "status": "OK"})
+        )
+
+    def test_electric_status_human_output(self, valid_token_file: Path) -> None:
+        with respx.mock:
+            self._mock_vehicles()
+            respx.get(f"{API_BASE_URL}/v1/global/remote/electric/status").mock(
+                return_value=httpx.Response(200, json=SAMPLE_ELECTRIC_STATUS)
+            )
+            result = runner.invoke(
+                app,
+                ["--auth-file", str(valid_token_file), "electric", "status", "--vin", SAMPLE_VIN],
+            )
+
+        assert result.exit_code == 0, result.output
+        assert _is_human(result), f"Expected human output, got: {result.stdout!r}"
+
+
+# ---------------------------------------------------------------------------
+# Climate commands
+# ---------------------------------------------------------------------------
+
+
+class TestClimateHumanOutput:
+    def _mock_vehicles(self):
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=httpx.Response(200, json={"payload": [SAMPLE_VEHICLE], "status": "OK"})
+        )
+
+    def test_climate_status_human_output(self, valid_token_file: Path) -> None:
+        with respx.mock:
+            self._mock_vehicles()
+            respx.get(f"{API_BASE_URL}/v1/global/remote/climate-status").mock(
+                return_value=httpx.Response(200, json=SAMPLE_CLIMATE_STATUS)
+            )
+            result = runner.invoke(
+                app,
+                [
+                    "--auth-file",
+                    str(valid_token_file),
+                    "climate",
+                    "status",
+                    "--vin",
+                    SAMPLE_VIN,
+                ],
+            )
+
+        assert result.exit_code == 0, result.output
+        assert _is_human(result), f"Expected human output, got: {result.stdout!r}"
+
+    def test_climate_settings_human_output(self, valid_token_file: Path) -> None:
+        with respx.mock:
+            self._mock_vehicles()
+            respx.get(f"{API_BASE_URL}/v1/global/remote/climate-settings").mock(
+                return_value=httpx.Response(200, json=SAMPLE_CLIMATE_SETTINGS)
+            )
+            result = runner.invoke(
+                app,
+                [
+                    "--auth-file",
+                    str(valid_token_file),
+                    "climate",
+                    "settings",
+                    "--vin",
+                    SAMPLE_VIN,
+                ],
+            )
+
+        assert result.exit_code == 0, result.output
+        assert _is_human(result), f"Expected human output, got: {result.stdout!r}"
+
+
+# ---------------------------------------------------------------------------
+# Error in human mode — nothing on stdout
+# ---------------------------------------------------------------------------
+
+
+class TestErrorHumanOutput:
+    def test_error_produces_nothing_on_stdout(self, tmp_auth_path: Path) -> None:
+        """An error in human mode must emit nothing to stdout."""
+        result = runner.invoke(app, ["--auth-file", str(tmp_auth_path), "vehicles", "list"])
+        assert result.exit_code == 1
+        # stdout must be empty in human error mode
+        assert result.stdout.strip() == "", f"Expected empty stdout, got: {result.stdout!r}"
