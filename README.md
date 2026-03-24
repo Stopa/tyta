@@ -257,6 +257,40 @@ tyta --debug auth login
 
 Logs go to **stderr**; JSON output always goes to **stdout**.
 
+## Shell Completions
+
+tyta-cli supports tab completion for commands, subcommands, and flags in bash, zsh, and fish.
+
+### Install completions
+
+**bash:**
+
+```bash
+tyta --install-completion bash
+```
+
+**zsh:**
+
+```bash
+tyta --install-completion zsh
+```
+
+**fish:**
+
+```bash
+tyta --install-completion fish
+```
+
+After installing, restart your shell (or `source` the relevant config file) for completions to take effect.
+
+### Show the completion script without installing
+
+```bash
+tyta --show-completion bash
+tyta --show-completion zsh
+tyta --show-completion fish
+```
+
 ## Acknowledgements
 
 tyta-cli is built on the shoulders of [pytoyoda](https://github.com/pytoyoda/pytoyoda) — the community Python library for Toyota Connected Services Europe. The API reverse-engineering, authentication flow, and request signing approach in this project are derived directly from pytoyoda's work. Many thanks to [@DurgNomis-drol](https://github.com/DurgNomis-drol) for starting the original project and to the pytoyoda contributors for maintaining it.
