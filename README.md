@@ -1,3 +1,8 @@
+[![License](https://img.shields.io/github/license/Stopa/tyta-cli)](LICENSE)
+[![PyPI version](https://img.shields.io/pypi/v/tyta-cli?logo=pypi&logoColor=white&label=PyPI)](https://pypi.org/project/tyta-cli/)
+[![Python](https://img.shields.io/pypi/pyversions/tyta-cli?logo=python&logoColor=white&label=Python)](https://pypi.org/project/tyta-cli/)
+[![CI](https://img.shields.io/github/actions/workflow/status/Stopa/tyta-cli/ci.yml?logo=github&label=CI)](https://github.com/Stopa/tyta-cli/actions/workflows/ci.yml)
+
 # tyta-cli
 
 A command-line interface for Toyota Connected Services (EU). Communicate with your Toyota vehicle
@@ -239,6 +244,12 @@ tyta --debug auth login
 ```
 
 Logs go to **stderr**; JSON output always goes to **stdout**.
+
+## Acknowledgements
+
+tyta-cli is built on the shoulders of [pytoyoda](https://github.com/pytoyoda/pytoyoda) — the community Python library for Toyota Connected Services Europe. The API reverse-engineering, authentication flow, and request signing approach in this project are derived directly from pytoyoda's work. Many thanks to [@DurgNomis-drol](https://github.com/DurgNomis-drol) for starting the original project and to the pytoyoda contributors for maintaining it.
+
+This is an unofficial tool. Toyota can change their API at any point without warning.
 
 ## License
 
