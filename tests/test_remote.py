@@ -46,7 +46,7 @@ def run_remote(args: list, auth_file: Path, config_file: Path | None = None) -> 
     """Invoke remote CLI commands with auth and optional config file."""
     from tyta.cli.main import app
 
-    base_args = ["--auth-file", str(auth_file)]
+    base_args = ["-j", "--auth-file", str(auth_file)]
     if config_file is not None:
         base_args += ["--config-file", str(config_file)]
     return runner.invoke(app, base_args + ["remote"] + args, catch_exceptions=False)
@@ -508,7 +508,16 @@ class TestCLIRemoteErrorPaths:
 
         result = runner.invoke(
             app,
-            ["--debug", "--auth-file", str(tmp_auth_path), "remote", "lock", "--vin", SAMPLE_VIN],
+            [
+                "-j",
+                "--debug",
+                "--auth-file",
+                str(tmp_auth_path),
+                "remote",
+                "lock",
+                "--vin",
+                SAMPLE_VIN,
+            ],
             catch_exceptions=False,
         )
         output = _parse_first_json(result.output)
@@ -528,6 +537,7 @@ class TestCLIRemoteErrorPaths:
             app,
             [
                 "--debug",
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "remote",
@@ -557,6 +567,7 @@ class TestCLIRemoteErrorPaths:
             app,
             [
                 "--debug",
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "remote",
@@ -584,6 +595,7 @@ class TestCLIRemoteErrorPaths:
             app,
             [
                 "--debug",
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "remote",

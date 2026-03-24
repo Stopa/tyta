@@ -1,0 +1,376 @@
+"""Unit tests for tyta/cli/render.py."""
+
+from __future__ import annotations
+
+import io
+import json
+
+import pytest
+from rich.console import Console
+
+from tyta.cli import render as _render_module
+from tyta.core import envelope as env
+
+
+def _make_stdout_console() -> Console:
+    return Console(file=io.StringIO(), highlight=False, markup=True)
+
+
+def _make_stderr_console() -> Console:
+    return Console(file=io.StringIO(), stderr=True, highlight=False, markup=True)
+
+
+def _capture_render_output(envelope: dict, command: str) -> tuple[str, str]:
+    """Call render_output in human mode, capturing stdout and stderr."""
+    stdout_buf = io.StringIO()
+    stderr_buf = io.StringIO()
+    orig_console = _render_module._console
+    orig_err_console = _render_module._err_console
+    _render_module._console = Console(file=stdout_buf, highlight=False, markup=True, width=200)
+    _render_module._err_console = Console(file=stderr_buf, highlight=False, markup=True, width=200)
+    try:
+        _render_module.render_output(envelope, json_mode=False, command=command)
+    finally:
+        _render_module._console = orig_console
+        _render_module._err_console = orig_err_console
+    return stdout_buf.getvalue(), stderr_buf.getvalue()
+
+
+def _capture_render_error(envelope: dict) -> tuple[str, str]:
+    """Call render_error in human mode, capturing stdout and stderr."""
+    stdout_buf = io.StringIO()
+    stderr_buf = io.StringIO()
+    orig_console = _render_module._console
+    orig_err_console = _render_module._err_console
+    _render_module._console = Console(file=stdout_buf, highlight=False, markup=True, width=200)
+    _render_module._err_console = Console(file=stderr_buf, highlight=False, markup=True, width=200)
+    try:
+        with pytest.raises(SystemExit) as exc_info:
+            _render_module.render_error(envelope, json_mode=False)
+        assert exc_info.value.code == 1
+    finally:
+        _render_module._console = orig_console
+        _render_module._err_console = orig_err_console
+    return stdout_buf.getvalue(), stderr_buf.getvalue()
+
+
+# ---------------------------------------------------------------------------
+# JSON mode tests
+# ---------------------------------------------------------------------------
+
+
+class TestJSONMode:
+    def test_render_output_json_mode_produces_valid_json(self, capsys):
+        envelope = env.ok({"foo": "bar"})
+        _render_module.render_output(envelope, json_mode=True, command="auth status")
+        captured = capsys.readouterr()
+        parsed = json.loads(captured.out)
+        assert parsed["ok"] is True
+        assert parsed["data"]["foo"] == "bar"
+
+    def test_render_error_json_mode_produces_valid_json(self, capsys):
+        envelope = env.error("not_authenticated", "Not authenticated.")
+        with pytest.raises(SystemExit) as exc_info:
+            _render_module.render_error(envelope, json_mode=True)
+        assert exc_info.value.code == 1
+        captured = capsys.readouterr()
+        parsed = json.loads(captured.out)
+        assert parsed["ok"] is False
+        assert parsed["error"]["code"] == "not_authenticated"
+
+    def test_render_output_json_mode_includes_warnings(self, capsys):
+        envelope = env.ok({"x": 1}, warnings=["something happened"])
+        _render_module.render_output(envelope, json_mode=True, command="status")
+        captured = capsys.readouterr()
+        parsed = json.loads(captured.out)
+        assert "something happened" in parsed["warnings"]
+
+
+# ---------------------------------------------------------------------------
+# Human mode — auth commands
+# ---------------------------------------------------------------------------
+
+
+class TestHumanModeAuth:
+    def test_auth_login_stdout_not_json(self):
+        envelope = env.ok({"username": "user@example.com", "expires_at": "2026-12-31T00:00:00Z"})
+        stdout, stderr = _capture_render_output(envelope, "auth login")
+        assert not stdout.strip().startswith("{")
+        assert "user@example.com" in stdout
+
+    def test_auth_logout_shows_message(self):
+        envelope = env.ok({"message": "Logged out successfully."})
+        stdout, _ = _capture_render_output(envelope, "auth logout")
+        assert "Logged out" in stdout
+
+    def test_auth_status_shows_username(self):
+        envelope = env.ok(
+            {
+                "authenticated": True,
+                "username": "user@example.com",
+                "expires_at": "2026-12-31T00:00:00Z",
+                "expired": False,
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "auth status")
+        assert "user@example.com" in stdout
+
+    def test_auth_status_unauthenticated(self):
+        envelope = env.ok(
+            {
+                "authenticated": False,
+                "username": None,
+                "expires_at": None,
+                "expired": None,
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "auth status")
+        # Null values should show em dash
+        assert "\u2014" in stdout
+
+
+# ---------------------------------------------------------------------------
+# Human mode — vehicles
+# ---------------------------------------------------------------------------
+
+
+class TestHumanModeVehicles:
+    def test_vehicles_list_shows_vin(self):
+        envelope = env.ok(
+            {
+                "vehicles": [
+                    {
+                        "vin": "VIN1234567890ABC",
+                        "nickname": "My Car",
+                        "model_name": "Corolla",
+                        "model_year": "2023",
+                        "color": "White",
+                        "brand": "TOYOTA",
+                        "fuel_type": "Hybrid",
+                        "ev_vehicle": False,
+                    }
+                ]
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "vehicles list")
+        assert "VIN1234567890ABC" in stdout
+
+    def test_vehicles_list_empty(self):
+        envelope = env.ok({"vehicles": []})
+        stdout, _ = _capture_render_output(envelope, "vehicles list")
+        assert "No vehicles" in stdout
+
+    def test_vehicles_use_shows_message(self):
+        envelope = env.ok({"message": "Default VIN set to 'VIN123'."})
+        stdout, _ = _capture_render_output(envelope, "vehicles use")
+        assert "Default VIN set" in stdout
+
+
+# ---------------------------------------------------------------------------
+# Human mode — warnings go to stderr
+# ---------------------------------------------------------------------------
+
+
+class TestHumanModeWarnings:
+    def test_warnings_go_to_stderr_not_stdout(self):
+        envelope = env.ok(
+            {"authenticated": True, "username": "u@e.com"}, warnings=["auto-selected VIN X"]
+        )
+        stdout, stderr = _capture_render_output(envelope, "auth status")
+        assert "auto-selected VIN X" not in stdout
+        assert "auto-selected VIN X" in stderr
+
+    def test_no_warnings_no_stderr_warning_text(self):
+        envelope = env.ok({"message": "Logged out successfully."})
+        _, stderr = _capture_render_output(envelope, "auth logout")
+        assert "Warning" not in stderr
+
+
+# ---------------------------------------------------------------------------
+# Human mode — errors go to stderr, nothing to stdout
+# ---------------------------------------------------------------------------
+
+
+class TestHumanModeErrors:
+    def test_error_nothing_on_stdout(self):
+        envelope = env.error("not_authenticated", "Not authenticated.")
+        stdout, stderr = _capture_render_error(envelope)
+        assert stdout.strip() == ""
+
+    def test_error_something_on_stderr(self):
+        envelope = env.error("not_authenticated", "Not authenticated.")
+        _, stderr = _capture_render_error(envelope)
+        assert len(stderr.strip()) > 0
+
+    def test_error_code_shown_in_stderr(self):
+        envelope = env.error("api_error", "Toyota API error.")
+        _, stderr = _capture_render_error(envelope)
+        assert "api_error" in stderr
+
+    def test_error_message_shown_in_stderr(self):
+        envelope = env.error("api_error", "Toyota API error occurred.")
+        _, stderr = _capture_render_error(envelope)
+        assert "Toyota API error occurred" in stderr
+
+
+# ---------------------------------------------------------------------------
+# Human mode — null values render as em dash
+# ---------------------------------------------------------------------------
+
+
+class TestNullRendering:
+    def test_null_rendered_as_em_dash(self):
+        assert _render_module._val(None) == "\u2014"
+
+    def test_non_null_rendered_as_string(self):
+        assert _render_module._val("hello") == "hello"
+        assert _render_module._val(42) == "42"
+
+
+# ---------------------------------------------------------------------------
+# Human mode — electric
+# ---------------------------------------------------------------------------
+
+
+class TestHumanModeElectric:
+    def test_electric_status_shows_battery(self):
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "electric_status": {
+                    "battery_level": 80,
+                    "charging_status": "Charging",
+                    "ev_range": "200 km",
+                    "charge_completion_time": None,
+                    "last_updated": "2026-03-24T10:00:00Z",
+                },
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "electric status")
+        assert "80" in stdout
+
+    def test_electric_refresh_renders_success_and_12v_warning(self):
+        envelope = env.ok({"vin": "VIN123", "status": "queued"})
+        stdout, stderr = _capture_render_output(envelope, "electric refresh")
+        # Success message on stdout
+        assert len(stdout.strip()) > 0
+        # 12V warning on stderr
+        assert "12V" in stderr
+
+    def test_electric_charge_now(self):
+        envelope = env.ok({"vin": "VIN123", "status": "queued"})
+        stdout, _ = _capture_render_output(envelope, "electric charge-now")
+        assert "Charge" in stdout
+
+
+# ---------------------------------------------------------------------------
+# Human mode — status command (4 sections)
+# ---------------------------------------------------------------------------
+
+
+class TestHumanModeStatus:
+    def test_status_shows_all_sections(self):
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "telemetry": {"fuel_level": 80},
+                "location": {"latitude": 52.3},
+                "lock_status": {"locked": True},
+                "health": {"warnings": []},
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "status")
+        assert "Telemetry" in stdout
+        assert "Location" in stdout
+        assert "Lock Status" in stdout
+        assert "Health" in stdout
+
+    def test_status_null_sections_show_not_available(self):
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "telemetry": None,
+                "location": None,
+                "lock_status": None,
+                "health": None,
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "status")
+        assert "Not available" in stdout
+
+
+# ---------------------------------------------------------------------------
+# Human mode — trips
+# ---------------------------------------------------------------------------
+
+
+class TestHumanModeTrips:
+    def test_trips_list_empty(self):
+        envelope = env.ok({"vin": "VIN123", "trips": [], "_routes_flag": False})
+        stdout, _ = _capture_render_output(envelope, "trips list")
+        assert "No trips found" in stdout
+
+    def test_trips_list_with_data(self):
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "trips": [
+                    {
+                        "date": "2026-03-24",
+                        "duration": "30m",
+                        "distance": "25 km",
+                        "start_location": "Home",
+                        "end_location": "Work",
+                        "score": 95,
+                    }
+                ],
+                "_routes_flag": False,
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "trips list")
+        assert "2026-03-24" in stdout
+
+    def test_trips_list_routes_note(self):
+        envelope = env.ok({"vin": "VIN123", "trips": [{}], "_routes_flag": True})
+        stdout, _ = _capture_render_output(envelope, "trips list")
+        assert "--json" in stdout
+
+    def test_trips_summary_shows_period(self):
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "period": "month",
+                "summary": {
+                    "from_date": "2026-03-01",
+                    "to_date": "2026-03-31",
+                    "total_trips": 12,
+                    "total_distance": "300 km",
+                    "total_duration": "5h",
+                    "average_score": 88,
+                },
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "trips summary")
+        assert "month" in stdout.lower() or "Trip Summary" in stdout
+
+
+# ---------------------------------------------------------------------------
+# Human mode — remote commands
+# ---------------------------------------------------------------------------
+
+
+class TestHumanModeRemote:
+    def test_remote_lock_shows_message(self):
+        envelope = env.ok({"status": "command_queued", "message": "Door Lock command sent."})
+        stdout, _ = _capture_render_output(envelope, "remote lock")
+        assert "Door Lock" in stdout or "command" in stdout.lower()
+
+    def test_remote_headlights_on(self):
+        envelope = env.ok({"status": "command_queued", "message": "Headlight On command sent."})
+        stdout, _ = _capture_render_output(envelope, "remote headlights on")
+        assert len(stdout.strip()) > 0
+
+    def test_remote_hazard_off(self):
+        envelope = env.ok({"status": "command_queued", "message": "Hazard Off command sent."})
+        stdout, _ = _capture_render_output(envelope, "remote hazard off")
+        assert len(stdout.strip()) > 0

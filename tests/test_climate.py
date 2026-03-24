@@ -229,6 +229,7 @@ def test_cli_climate_status_success(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "climate",
@@ -260,6 +261,7 @@ def test_cli_climate_settings_success(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "climate",
@@ -293,6 +295,7 @@ def test_cli_climate_set_temperature(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "climate",
@@ -328,6 +331,7 @@ def test_cli_climate_set_on(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "climate",
@@ -363,6 +367,7 @@ def test_cli_climate_set_off(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "climate",
@@ -390,6 +395,7 @@ def test_cli_climate_set_on_and_off_mutually_exclusive(valid_token_file):
     result = runner.invoke(
         app,
         [
+            "-j",
             "--auth-file",
             str(valid_token_file),
             "climate",
@@ -419,6 +425,7 @@ def test_cli_climate_on_returns_queued(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "climate",
@@ -449,6 +456,7 @@ def test_cli_climate_off_returns_queued(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "climate",
@@ -473,7 +481,7 @@ def test_cli_climate_status_not_authenticated(tmp_auth_path):
     runner = CliRunner()
     result = runner.invoke(
         app,
-        ["--auth-file", str(tmp_auth_path), "climate", "status"],
+        ["-j", "--auth-file", str(tmp_auth_path), "climate", "status"],
     )
 
     assert result.exit_code == 1, result.output
@@ -497,6 +505,7 @@ def test_cli_climate_status_api_error(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "climate",
@@ -530,6 +539,7 @@ def test_cli_climate_set_unit(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "climate",
@@ -559,7 +569,9 @@ def test_cli_climate_status_token_expired(expired_token_file):
 
     runner = CliRunner()
     with patch("tyta.core.auth.get_valid_token", side_effect=TokenExpiredError()):
-        result = runner.invoke(app, ["--auth-file", str(expired_token_file), "climate", "status"])
+        result = runner.invoke(
+            app, ["-j", "--auth-file", str(expired_token_file), "climate", "status"]
+        )
 
     assert result.exit_code == 1, result.output
     data = json.loads(result.output)
@@ -578,7 +590,9 @@ def test_cli_climate_status_no_vehicles(valid_token_file):
         respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
             return_value=httpx.Response(200, json={"payload": [], "status": "OK"})
         )
-        result = runner.invoke(app, ["--auth-file", str(valid_token_file), "climate", "status"])
+        result = runner.invoke(
+            app, ["-j", "--auth-file", str(valid_token_file), "climate", "status"]
+        )
 
     assert result.exit_code == 1, result.output
     data = json.loads(result.output)
@@ -600,6 +614,7 @@ def test_cli_climate_status_vehicle_not_found(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "climate",
@@ -629,6 +644,7 @@ def test_cli_climate_status_vin_resolution_api_error(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "climate",
@@ -653,7 +669,7 @@ def test_cli_climate_settings_not_authenticated(tmp_auth_path):
     runner = CliRunner()
     result = runner.invoke(
         app,
-        ["--auth-file", str(tmp_auth_path), "climate", "settings"],
+        ["-j", "--auth-file", str(tmp_auth_path), "climate", "settings"],
     )
 
     assert result.exit_code == 1, result.output
@@ -677,6 +693,7 @@ def test_cli_climate_settings_api_error(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "climate",
@@ -701,7 +718,7 @@ def test_cli_climate_set_not_authenticated(tmp_auth_path):
     runner = CliRunner()
     result = runner.invoke(
         app,
-        ["--auth-file", str(tmp_auth_path), "climate", "set", "--temperature", "20.0"],
+        ["-j", "--auth-file", str(tmp_auth_path), "climate", "set", "--temperature", "20.0"],
     )
 
     assert result.exit_code == 1, result.output
@@ -725,6 +742,7 @@ def test_cli_climate_set_api_error(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "climate",
@@ -751,7 +769,7 @@ def test_cli_climate_on_not_authenticated(tmp_auth_path):
     runner = CliRunner()
     result = runner.invoke(
         app,
-        ["--auth-file", str(tmp_auth_path), "climate", "on"],
+        ["-j", "--auth-file", str(tmp_auth_path), "climate", "on"],
     )
 
     assert result.exit_code == 1, result.output
@@ -775,6 +793,7 @@ def test_cli_climate_on_api_error(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "climate",
@@ -799,7 +818,7 @@ def test_cli_climate_off_not_authenticated(tmp_auth_path):
     runner = CliRunner()
     result = runner.invoke(
         app,
-        ["--auth-file", str(tmp_auth_path), "climate", "off"],
+        ["-j", "--auth-file", str(tmp_auth_path), "climate", "off"],
     )
 
     assert result.exit_code == 1, result.output
@@ -823,6 +842,7 @@ def test_cli_climate_off_api_error(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "climate",
@@ -856,6 +876,7 @@ def test_cli_climate_set_auto_select_warning(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "climate",
@@ -885,7 +906,7 @@ def test_cli_climate_status_invalid_config(tmp_path):
     runner = CliRunner()
     result = runner.invoke(
         app,
-        ["--auth-file", str(bad_token_file), "climate", "status"],
+        ["-j", "--auth-file", str(bad_token_file), "climate", "status"],
     )
 
     assert result.exit_code == 1, result.output
@@ -912,6 +933,7 @@ def test_cli_climate_status_unknown_error(valid_token_file):
             result = runner.invoke(
                 app,
                 [
+                    "-j",
                     "--auth-file",
                     str(valid_token_file),
                     "climate",
@@ -945,6 +967,7 @@ def test_cli_climate_settings_unknown_error(valid_token_file):
             result = runner.invoke(
                 app,
                 [
+                    "-j",
                     "--auth-file",
                     str(valid_token_file),
                     "climate",
@@ -978,6 +1001,7 @@ def test_cli_climate_set_unknown_error(valid_token_file):
             result = runner.invoke(
                 app,
                 [
+                    "-j",
                     "--auth-file",
                     str(valid_token_file),
                     "climate",
@@ -1013,6 +1037,7 @@ def test_cli_climate_on_unknown_error(valid_token_file):
             result = runner.invoke(
                 app,
                 [
+                    "-j",
                     "--auth-file",
                     str(valid_token_file),
                     "climate",
@@ -1046,6 +1071,7 @@ def test_cli_climate_off_unknown_error(valid_token_file):
             result = runner.invoke(
                 app,
                 [
+                    "-j",
                     "--auth-file",
                     str(valid_token_file),
                     "climate",
