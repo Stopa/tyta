@@ -9,6 +9,7 @@ from typing import Annotated
 
 import typer
 
+from tyta.cli import render
 from tyta.core import auth as core_auth
 from tyta.core import climate as core_climate
 from tyta.core import envelope as env
@@ -28,8 +29,16 @@ def _get_state() -> dict:
     return _gs()
 
 
-def _emit_and_exit(data: dict, exit_code: int = 0) -> None:
-    print(json.dumps(data, indent=2))
+def _is_json_mode() -> bool:
+    return _get_state().get("json", False)
+
+
+def _emit_and_exit(data: dict, exit_code: int = 0, command: str = "") -> None:
+    json_mode = _is_json_mode()
+    if exit_code != 0:
+        render.render_error(data, json_mode)
+    else:
+        render.render_output(data, json_mode, command)
     sys.exit(exit_code)
 
 
@@ -120,7 +129,9 @@ async def _climate_status(vin_flag: str | None) -> None:
         _emit_and_exit(env.error("unknown_error", str(exc)), exit_code=1)
         return
 
-    _emit_and_exit(env.ok({"vin": vin, "climate_status": data}, warnings=warnings))
+    _emit_and_exit(
+        env.ok({"vin": vin, "climate_status": data}, warnings=warnings), command="climate status"
+    )
 
 
 @app.command("settings")
@@ -159,7 +170,10 @@ async def _climate_settings(vin_flag: str | None) -> None:
         _emit_and_exit(env.error("unknown_error", str(exc)), exit_code=1)
         return
 
-    _emit_and_exit(env.ok({"vin": vin, "climate_settings": data}, warnings=warnings))
+    _emit_and_exit(
+        env.ok({"vin": vin, "climate_settings": data}, warnings=warnings),
+        command="climate settings",
+    )
 
 
 @app.command("set")
@@ -242,7 +256,7 @@ async def _climate_set(
         _emit_and_exit(env.error("unknown_error", str(exc)), exit_code=1)
         return
 
-    _emit_and_exit(env.ok({"vin": vin, **data}, warnings=warnings))
+    _emit_and_exit(env.ok({"vin": vin, **data}, warnings=warnings), command="climate set")
 
 
 @app.command("on")
@@ -281,7 +295,7 @@ async def _climate_on(vin_flag: str | None) -> None:
         _emit_and_exit(env.error("unknown_error", str(exc)), exit_code=1)
         return
 
-    _emit_and_exit(env.ok({"vin": vin, **data}, warnings=warnings))
+    _emit_and_exit(env.ok({"vin": vin, **data}, warnings=warnings), command="climate on")
 
 
 @app.command("off")
@@ -320,4 +334,4 @@ async def _climate_off(vin_flag: str | None) -> None:
         _emit_and_exit(env.error("unknown_error", str(exc)), exit_code=1)
         return
 
-    _emit_and_exit(env.ok({"vin": vin, **data}, warnings=warnings))
+    _emit_and_exit(env.ok({"vin": vin, **data}, warnings=warnings), command="climate off")
