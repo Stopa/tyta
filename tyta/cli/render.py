@@ -876,37 +876,6 @@ def _render_trips_show(data: dict, cfg: dict) -> None:
 _RENDERERS["trips show"] = _render_trips_show
 
 
-def _render_trips_summary(data: dict, cfg: dict) -> None:
-    period = data.get("period", "")
-    raw = data.get("summary") or {}
-    payload = raw.get("payload") or {}
-    trips = payload.get("trips") or []
-    dist_unit = _get_distance_unit(cfg)
-
-    total_distance = sum(trip.get("summary", {}).get("length", 0) for trip in trips)
-    total_duration = sum(trip.get("summary", {}).get("duration", 0) for trip in trips)
-    scores = [
-        trip.get("scores", {}).get("global")
-        for trip in trips
-        if trip.get("scores", {}).get("global") is not None
-    ]
-    avg_score = round(sum(scores) / len(scores)) if scores else None
-
-    t = Table(show_header=False, box=None, padding=(0, 1))
-    t.add_column("Key", style="bold")
-    t.add_column("Value")
-    t.add_row("From", _val(payload.get("from")))
-    t.add_row("To", _val(payload.get("to")))
-    t.add_row("Total Trips", str(len(trips)) if trips else _EM_DASH)
-    t.add_row("Total Distance", _fmt_distance(total_distance, dist_unit) if trips else _EM_DASH)
-    t.add_row("Total Duration", _fmt_duration(total_duration) if trips else _EM_DASH)
-    t.add_row("Avg Score", _val(avg_score))
-    _console.print(Panel(t, title=f"Trip Summary \u2014 {period}", border_style="blue"))
-
-
-_RENDERERS["trips summary"] = _render_trips_summary
-
-
 def _render_remote(data: dict, cfg: dict) -> None:  # noqa: ARG001
     message = data.get("message", "Command sent.")
     _console.print(

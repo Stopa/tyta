@@ -532,7 +532,6 @@ tyta climate off
 
 tyta trips list [--from DATE] [--to DATE] [--routes]       # default: last 30 days; DATE format: YYYY-MM-DD
                                                               # --routes: include per-trip route geometry in response
-tyta trips summary [--period day|week|month|year]          # default: month
 
 tyta remote lock
 tyta remote unlock
@@ -629,11 +628,6 @@ tyta remote find            # Flash lights + sound horn to locate the vehicle; r
 **Work items:**
 - [ ] `core/trips.py` + `cli/trips.py`
   - `trips list`: default last 30 days (`to=today`, `from=today-30d`)
-  - `trips summary`: compute date ranges manually for each period:
-    - `day` → today only
-    - `week` → Monday–Sunday of current week
-    - `month` (default) → first–last day of current month
-    - `year` → Jan 1–Dec 31 of current year
 - [ ] `core/remote.py` + `cli/remote.py` — lock, unlock, horn, headlights (on/off subcommands), hazard (on/off subcommands), find (flashes lights + sounds horn)
 - [ ] All remote commands return `command_queued` envelope
 - [ ] Tests for trips and remote
