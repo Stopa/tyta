@@ -1,7 +1,7 @@
 # Phase 16: Shell Completions — Implementation Plan
 
 ## Status
-in progress
+complete
 
 ## Overview
 Enable Typer's built-in shell completion support so users can tab-complete `tyta` commands, subcommands, and flags in bash, zsh, and fish. This is a small quality-of-life improvement with no API or business logic changes.
@@ -11,13 +11,13 @@ Enable Typer's built-in shell completion support so users can tab-complete `tyta
 
 ## Acceptance Criteria
 All must be true before this phase is marked complete:
-- [ ] All quality gates pass (see Step 4 in master.md)
-- [ ] `tyta --install-completion` installs the completion script for the current shell
-- [ ] `tyta --show-completion` prints the raw completion script
-- [ ] Tab completion works for top-level commands (`auth`, `vehicles`, `trips`, `electric`, `climate`, `remote`, `status`, `config`)
-- [ ] Tab completion works for subcommands (e.g. `tyta auth <TAB>` → `login`, `logout`, `status`)
-- [ ] Tab completion works for flags (e.g. `tyta trips list --<TAB>` → `--from`, `--to`, `--limit`, `--page`, `--route`, `--vin`)
-- [ ] README documents how to install completions (one-liner per shell)
+- [x] All quality gates pass (see Step 4 in master.md)
+- [x] `tyta --install-completion` installs the completion script for the current shell
+- [x] `tyta --show-completion` prints the raw completion script
+- [x] Tab completion works for top-level commands (`auth`, `vehicles`, `trips`, `electric`, `climate`, `remote`, `status`, `config`)
+- [x] Tab completion works for subcommands (e.g. `tyta auth <TAB>` → `login`, `logout`, `status`)
+- [x] Tab completion works for flags (e.g. `tyta trips list --<TAB>` → `--from`, `--to`, `--limit`, `--page`, `--route`, `--vin`)
+- [x] README documents how to install completions (one-liner per shell)
 
 ## Task Breakdown
 - [x] Verify Typer's completion feature is active — `add_completion=True` confirmed in `cli/main.py`; `--install-completion` and `--show-completion` appear in `tyta --help`
