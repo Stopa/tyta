@@ -58,6 +58,29 @@ def render_output(envelope: dict, json_mode: bool, command: str) -> None:
     _dispatch(command, data)
 
 
+def _extract_api_message(raw_message: str) -> str:
+    """Extract the human-readable description from a Toyota API error message.
+
+    API errors are often of the form:
+        "Toyota API error: {<json blob with status.messages[].detailedDescription>}"
+
+    Returns the detailedDescription if parseable, otherwise the original string.
+    """
+    prefix = "Toyota API error: "
+    if not raw_message.startswith(prefix):
+        return raw_message
+    try:
+        blob = json.loads(raw_message[len(prefix) :])
+        messages = blob.get("status", {}).get("messages", [])
+        if messages:
+            desc = messages[0].get("detailedDescription") or messages[0].get("description")
+            if desc:
+                return desc
+    except (json.JSONDecodeError, AttributeError, KeyError):
+        pass
+    return raw_message
+
+
 def render_error(envelope: dict, json_mode: bool) -> None:
     """Render an error envelope.
 
@@ -70,7 +93,8 @@ def render_error(envelope: dict, json_mode: bool) -> None:
 
     error = envelope.get("error", {})
     code = error.get("code", "unknown_error")
-    message = error.get("message", "An unknown error occurred.")
+    raw_message = error.get("message", "An unknown error occurred.")
+    message = _extract_api_message(raw_message)
     _err_console.print(
         Panel(
             f"[bold]{message}[/bold]\n[dim]Error code: {code}[/dim]",
