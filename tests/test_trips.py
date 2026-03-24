@@ -13,7 +13,12 @@ from httpx import Response
 from typer.testing import CliRunner
 
 from tyta.core.client import API_BASE_URL, ToyotaApiError, ToyotaClient
-from tyta.core.trips import VEHICLE_TRIPS_ENDPOINT, get_summary, list_trips
+from tyta.core.trips import (
+    VEHICLE_TRIPS_ENDPOINT,
+    get_summary,
+    get_trip,
+    list_trips,
+)
 
 # ---------------------------------------------------------------------------
 # Fixtures & helpers
@@ -518,7 +523,7 @@ class TestCLITripsListVehicleErrors:
         )
 
         result = run_trips(
-            ["list", "--vin", SAMPLE_VIN, "--routes"], valid_token_file, tmp_config_path
+            ["list", "--vin", SAMPLE_VIN, "--route"], valid_token_file, tmp_config_path
         )
         output = json.loads(result.output)
         assert output["ok"] is True
@@ -826,5 +831,349 @@ class TestCLITripsErrorPaths:
             return_value=Response(200, json={"payload": []})
         )
         result = run_trips(["summary", "--vin", SAMPLE_VIN], valid_token_file, tmp_config_path)
+        output = json.loads(result.output)
+        assert output["ok"] is False
+
+
+TRIP_ID = "00000000-0000-0000-0000-000000000001"
+
+TRIP_DETAIL_PAYLOAD = {
+    "payload": {
+        "id": TRIP_ID,
+        "category": 1,
+        "summary": {
+            "startLat": 52.0,
+            "startLon": 4.0,
+            "startTs": "2026-03-01T10:00:00Z",
+            "endLat": 52.1,
+            "endLon": 4.1,
+            "endTs": "2026-03-01T10:30:00Z",
+            "length": 15000,
+            "duration": 1800,
+            "durationIdle": 120,
+            "countries": ["NL"],
+            "maxSpeed": 120.0,
+            "averageSpeed": 80.0,
+            "lengthOverspeed": 0,
+            "durationOverspeed": 0,
+            "lengthHighway": 10000,
+            "durationHighway": 900,
+            "nightTrip": False,
+            "fuelConsumption": None,
+        },
+        "scores": {
+            "global": 85,
+            "acceleration": 90,
+            "braking": 80,
+            "advice": 88,
+            "constantSpeed": None,
+        },
+        "hdc": {
+            "evTime": 600,
+            "evDistance": 5000,
+            "chargeTime": 300,
+            "chargeDist": 2000,
+            "ecoTime": 900,
+            "ecoDist": 7000,
+            "powerTime": 200,
+            "powerDist": 1500,
+        },
+        "behaviours": [
+            {
+                "ts": "2026-03-01T10:05:00Z",
+                "type": "A",
+                "coachingMsgParams": [{"name": "speed", "unit": "km/h", "value": 95}],
+            }
+        ],
+        "route": [
+            {
+                "lat": 52.0,
+                "lon": 4.0,
+                "isEv": True,
+                "highway": False,
+                "overspeed": False,
+                "indexInPoints": 0,
+            },
+            {
+                "lat": 52.05,
+                "lon": 4.05,
+                "isEv": False,
+                "highway": True,
+                "overspeed": False,
+                "indexInPoints": 1,
+            },
+            {
+                "lat": 52.1,
+                "lon": 4.1,
+                "isEv": False,
+                "highway": True,
+                "overspeed": True,
+                "indexInPoints": 2,
+            },
+        ],
+    },
+    "status": 0,
+}
+
+
+# ---------------------------------------------------------------------------
+# Core: get_trip
+# ---------------------------------------------------------------------------
+
+
+class TestGetTrip:
+    @respx.mock
+    @pytest.mark.asyncio
+    async def test_get_trip_calls_correct_endpoint(self) -> None:
+        endpoint = f"{API_BASE_URL}/v1/trips/{TRIP_ID}"
+        route = respx.get(endpoint).mock(return_value=Response(200, json=TRIP_DETAIL_PAYLOAD))
+
+        client = make_client()
+        result = await get_trip(client, vin=SAMPLE_VIN, trip_id=TRIP_ID)
+
+        assert route.called
+        assert route.calls[0].request.headers.get("vin") == SAMPLE_VIN
+        assert result == TRIP_DETAIL_PAYLOAD
+
+    @respx.mock
+    @pytest.mark.asyncio
+    async def test_get_trip_api_error_propagates(self) -> None:
+        respx.get(f"{API_BASE_URL}/v1/trips/{TRIP_ID}").mock(
+            return_value=Response(404, text="Not Found")
+        )
+
+        client = make_client()
+        with pytest.raises(ToyotaApiError):
+            await get_trip(client, vin=SAMPLE_VIN, trip_id=TRIP_ID)
+
+
+# ---------------------------------------------------------------------------
+# Core: list_trips — pagination
+# ---------------------------------------------------------------------------
+
+
+class TestListTripsPagination:
+    @respx.mock
+    @pytest.mark.asyncio
+    async def test_limit_and_page_translate_to_offset(self) -> None:
+        route = respx.get(f"{API_BASE_URL}{VEHICLE_TRIPS_ENDPOINT}").mock(
+            return_value=Response(200, json=TRIPS_PAYLOAD)
+        )
+
+        client = make_client()
+        # page=2, limit=5 -> offset=5
+        await list_trips(client, vin=SAMPLE_VIN, limit=5, page=2)
+
+        called_url = str(route.calls[0].request.url)
+        assert "limit=5" in called_url
+        assert "offset=5" in called_url
+
+    @respx.mock
+    @pytest.mark.asyncio
+    async def test_default_limit_is_10(self) -> None:
+        route = respx.get(f"{API_BASE_URL}{VEHICLE_TRIPS_ENDPOINT}").mock(
+            return_value=Response(200, json=TRIPS_PAYLOAD)
+        )
+
+        client = make_client()
+        await list_trips(client, vin=SAMPLE_VIN)
+
+        called_url = str(route.calls[0].request.url)
+        assert "limit=10" in called_url
+        assert "offset=0" in called_url
+
+    @respx.mock
+    @pytest.mark.asyncio
+    async def test_limit_clamped_to_50(self) -> None:
+        route = respx.get(f"{API_BASE_URL}{VEHICLE_TRIPS_ENDPOINT}").mock(
+            return_value=Response(200, json=TRIPS_PAYLOAD)
+        )
+
+        client = make_client()
+        await list_trips(client, vin=SAMPLE_VIN, limit=100)
+
+        called_url = str(route.calls[0].request.url)
+        assert "limit=50" in called_url
+
+
+# ---------------------------------------------------------------------------
+# CLI: trips list — limit/page flags
+# ---------------------------------------------------------------------------
+
+
+class TestCLITripsListPagination:
+    @respx.mock
+    def test_limit_and_page_flags(self, valid_token_file: Path, tmp_config_path: Path) -> None:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=Response(200, json={"payload": [{"vin": SAMPLE_VIN}]})
+        )
+        api_route = respx.get(f"{API_BASE_URL}{VEHICLE_TRIPS_ENDPOINT}").mock(
+            return_value=Response(200, json=TRIPS_PAYLOAD)
+        )
+
+        result = run_trips(
+            ["list", "--vin", SAMPLE_VIN, "--limit", "5", "--page", "2"],
+            valid_token_file,
+            tmp_config_path,
+        )
+        output = json.loads(result.output)
+        assert output["ok"] is True
+        # Verify correct limit and offset sent to API
+        called_url = str(api_route.calls[0].request.url)
+        assert "limit=5" in called_url
+        assert "offset=5" in called_url
+        # Pagination metadata in envelope
+        assert output["data"]["limit"] == 5
+        assert output["data"]["page"] == 2
+
+    @respx.mock
+    def test_trips_list_includes_id_in_data(
+        self, valid_token_file: Path, tmp_config_path: Path
+    ) -> None:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=Response(200, json={"payload": [{"vin": SAMPLE_VIN}]})
+        )
+        respx.get(f"{API_BASE_URL}{VEHICLE_TRIPS_ENDPOINT}").mock(
+            return_value=Response(200, json=TRIPS_PAYLOAD)
+        )
+
+        result = run_trips(["list", "--vin", SAMPLE_VIN], valid_token_file, tmp_config_path)
+        output = json.loads(result.output)
+        assert output["ok"] is True
+        trips = output["data"]["trips"]["payload"]["trips"]
+        assert trips[0]["id"] == TRIP_ID
+
+
+# ---------------------------------------------------------------------------
+# CLI: trips show
+# ---------------------------------------------------------------------------
+
+
+class TestCLITripsShow:
+    @respx.mock
+    def test_show_success(self, valid_token_file: Path, tmp_config_path: Path) -> None:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=Response(200, json={"payload": [{"vin": SAMPLE_VIN}]})
+        )
+        respx.get(f"{API_BASE_URL}/v1/trips/{TRIP_ID}").mock(
+            return_value=Response(200, json=TRIP_DETAIL_PAYLOAD)
+        )
+
+        result = run_trips(
+            ["show", TRIP_ID, "--vin", SAMPLE_VIN], valid_token_file, tmp_config_path
+        )
+        output = json.loads(result.output)
+        assert output["ok"] is True
+        assert output["data"]["trip_id"] == TRIP_ID
+        assert "trip" in output["data"]
+        # Full waypoint array in envelope
+        assert output["data"]["trip"]["payload"]["route"] is not None
+
+    @respx.mock
+    def test_show_api_error(self, valid_token_file: Path, tmp_config_path: Path) -> None:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=Response(200, json={"payload": [{"vin": SAMPLE_VIN}]})
+        )
+        respx.get(f"{API_BASE_URL}/v1/trips/{TRIP_ID}").mock(
+            return_value=Response(404, text="Not Found")
+        )
+
+        result = run_trips(
+            ["show", TRIP_ID, "--vin", SAMPLE_VIN], valid_token_file, tmp_config_path
+        )
+        output = json.loads(result.output)
+        assert output["ok"] is False
+        assert output["error"]["code"] == "api_error"
+
+    def test_show_not_authenticated(self, tmp_auth_path: Path, tmp_config_path: Path) -> None:
+        result = run_trips(["show", TRIP_ID, "--vin", SAMPLE_VIN], tmp_auth_path, tmp_config_path)
+        output = json.loads(result.output)
+        assert output["ok"] is False
+        assert output["error"]["code"] == "not_authenticated"
+
+    @respx.mock
+    def test_show_vehicle_not_found(self, valid_token_file: Path, tmp_config_path: Path) -> None:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=Response(200, json={"payload": [{"vin": "DIFFERENT_VIN_12345"}]})
+        )
+
+        result = run_trips(
+            ["show", TRIP_ID, "--vin", SAMPLE_VIN], valid_token_file, tmp_config_path
+        )
+        output = json.loads(result.output)
+        assert output["ok"] is False
+        assert output["error"]["code"] == "vehicle_not_found"
+
+    @respx.mock
+    def test_show_unknown_error(self, valid_token_file: Path, tmp_config_path: Path) -> None:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=Response(200, json={"payload": [{"vin": SAMPLE_VIN}]})
+        )
+        respx.get(f"{API_BASE_URL}/v1/trips/{TRIP_ID}").mock(
+            side_effect=RuntimeError("unexpected boom")
+        )
+
+        result = run_trips(
+            ["show", TRIP_ID, "--vin", SAMPLE_VIN], valid_token_file, tmp_config_path
+        )
+        output = json.loads(result.output)
+        assert output["ok"] is False
+        assert output["error"]["code"] == "unknown_error"
+
+    def test_show_token_expired(self, expired_token_file: Path, tmp_config_path: Path) -> None:
+        from tyta.core.auth import TokenExpiredError
+
+        with patch("tyta.core.auth.get_valid_token", side_effect=TokenExpiredError()):
+            result = run_trips(
+                ["show", TRIP_ID, "--vin", SAMPLE_VIN], expired_token_file, tmp_config_path
+            )
+        output = json.loads(result.output)
+        assert output["ok"] is False
+        assert output["error"]["code"] == "token_expired"
+
+    def test_show_malformed_token(self, tmp_auth_path: Path, tmp_config_path: Path) -> None:
+        tmp_auth_path.write_text("not-valid-json{")
+        from tyta.cli.main import app
+
+        result = runner.invoke(
+            app,
+            [
+                "-j",
+                "--auth-file",
+                str(tmp_auth_path),
+                "trips",
+                "show",
+                TRIP_ID,
+                "--vin",
+                SAMPLE_VIN,
+            ],
+            catch_exceptions=False,
+        )
+        output = _parse_first_json(result.output)
+        assert output["ok"] is False
+        assert output["error"]["code"] == "invalid_config"
+
+    @respx.mock
+    def test_show_vehicle_api_error(self, valid_token_file: Path, tmp_config_path: Path) -> None:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=Response(500, text="Server Error")
+        )
+
+        result = run_trips(
+            ["show", TRIP_ID, "--vin", SAMPLE_VIN], valid_token_file, tmp_config_path
+        )
+        output = json.loads(result.output)
+        assert output["ok"] is False
+        assert output["error"]["code"] == "api_error"
+
+    @respx.mock
+    def test_show_no_vehicles(self, valid_token_file: Path, tmp_config_path: Path) -> None:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=Response(200, json={"payload": []})
+        )
+
+        result = run_trips(
+            ["show", TRIP_ID, "--vin", SAMPLE_VIN], valid_token_file, tmp_config_path
+        )
         output = json.loads(result.output)
         assert output["ok"] is False
