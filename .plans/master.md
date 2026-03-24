@@ -25,10 +25,19 @@ This table is the single source of truth for phase progress. Agents must update 
 | 6 | Polish | complete | 3, 4, 5 | phases/phase-6-polish.md | phase/6-polish |
 | 7 | CI/CD & Publishing | complete | 6 | phases/phase-7-cicd-publishing.md | phase/7-cicd-publishing |
 | 8 | Human-Readable Output | complete | 7 | phases/phase-8-human-output.md | phase/8-human-output |
+| 9 | Config & Formatting | not started | 8 | phases/phase-9-config-formatting.md | phase/9-config-formatting |
+| 10 | Auto-VIN on Login | in progress | 8 | phases/phase-10-auto-vin.md | phase/10-auto-vin |
+| 11 | Trips Improvements | not started | 9 | phases/phase-11-trips-improvements.md | phase/11-trips-improvements |
+| 12 | Vehicle Info Subcommands | not started | 9 | phases/phase-12-vehicle-info.md | phase/12-vehicle-info |
+| 13 | Enhanced Climate & Status | not started | 9 | phases/phase-13-climate-status.md | phase/13-climate-status |
 
 **Status values:** `not started` | `in progress` | `awaiting review` | `complete` | `blocked`
 
 **Phases 4 and 5 can be developed in parallel** — they share no files and both depend only on Phase 3 being complete.
+
+**Phases 9 and 10 can be developed in parallel** — they share no files and both depend only on Phase 8 being complete.
+
+**Phases 11, 12, and 13 can be developed in parallel** — they share no core/cli files and all depend only on Phase 9 being complete. They each touch different functions in `cli/render.py`; merge conflicts are trivial (adding new functions to a shared file).
 
 ---
 
@@ -63,13 +72,15 @@ Always pass the explicit phase number — never ask the agent to self-select. Th
 
 ### Orchestration Loop
 
-Repeat until all 7 phases are `complete`:
+Repeat until all phases are `complete`:
 
 1. Read the Phase Status Overview table in `master.md`
 2. **If any phase is `blocked`** → stop, notify the human, wait for resolution before continuing
 3. **Determine what to spawn:**
    - Any phase that is `not started` with all dependencies `complete` → spawn an implementing agent with that specific phase number
    - When Phase 3 becomes `complete`: spawn implementing agents for **both Phase 4 and Phase 5 simultaneously**, each with their explicit phase number
+   - When Phase 8 becomes `complete`: spawn implementing agents for **both Phase 9 and Phase 10 simultaneously**, each with their explicit phase number
+   - When Phase 9 becomes `complete`: spawn implementing agents for **Phase 11, Phase 12, and Phase 13 simultaneously**, each with their explicit phase number
    - Any phase that is `awaiting review` → extract the PR number and spawn a review agent
    - Note: Phase 1 goes directly to `complete` (no PR, no review) — the orchestrator does not need to spawn a review agent for it
 4. **Wait for each agent to finish**, then re-read `master.md` and repeat
@@ -83,13 +94,9 @@ The branch name is in the Phase Status table.
 ### Human Touchpoints
 
 Pause and wait for a human at:
-- **PR merge** — after the review agent approves a PR, a human must merge it. Poll until merged:
-  ```bash
-  gh pr view <number> --json state --jq '.state'
-  # wait until "MERGED"
-  ```
-  After merge, the review agent marks the phase `complete`. Only then is the next dependent phase unlocked.
 - **Blocked phase** — stop all spawning, surface the blocker, wait for human resolution
+
+PR merging is **automated** — after the review agent approves a PR it merges it immediately. No human intervention is required for merging.
 
 ### Recovery
 
@@ -115,7 +122,10 @@ If no actionable phases exist → output `"No actionable phases. All phases are 
 
 ### Step 2 — Claim the phase
 
-Select the lowest-numbered actionable phase that is not already `in progress`. **Exception:** if Phase 4 is `in progress`, a second agent may claim Phase 5 without waiting for Phase 4 to complete — they are explicitly parallel.
+Select the lowest-numbered actionable phase that is not already `in progress`. **Exceptions for explicitly parallel phases:**
+- If Phase 4 is `in progress`, a second agent may claim Phase 5
+- If Phase 9 is `in progress`, a second agent may claim Phase 10
+- If any of Phases 11, 12, or 13 are `in progress`, other agents may claim the remaining ones
 
 Before claiming, re-read this file to confirm no other agent has claimed it since you last read it.
 
@@ -213,16 +223,22 @@ If the review agent requested changes:
 4. Push the fixes and re-request review by commenting on the PR
 5. Return to step 5 when all quality gates pass again
 
-### After human merge (review agent responsibility)
+### After approval (review agent responsibility)
 
-Once the PR is approved by the review agent and merged by a human, the review agent updates `master.md`:
-- Set **Status** to `complete`
-- Commit directly to `main`:
-  ```bash
-  git -C ../tyta-cli add .plans/master.md
-  git -C ../tyta-cli commit -m "chore: mark phase N as complete"
-  git -C ../tyta-cli push
-  ```
+Once the PR is approved by the review agent, the review agent:
+1. **Merges the PR** and deletes the branch:
+   ```bash
+   gh pr merge <number> --merge --delete-branch
+   ```
+2. **Updates `master.md`** on `main`:
+   - Set **Status** to `complete`
+   - Commit directly to `main`:
+     ```bash
+     git -C ../tyta-cli pull
+     git -C ../tyta-cli add .plans/master.md
+     git -C ../tyta-cli commit -m "chore: mark phase N as complete"
+     git -C ../tyta-cli push
+     ```
 
 ---
 
