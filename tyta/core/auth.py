@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import os
 import stat
 from datetime import datetime, timedelta, timezone
@@ -12,6 +13,8 @@ from urllib.parse import parse_qs, urlparse
 
 import httpx
 import jwt
+
+logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -401,7 +404,8 @@ async def login(
                 **token_data,
                 "auto_vin_message": f"Default VIN set to '{vin}' (single vehicle on account)",
             }
-    except Exception:
+    except Exception as exc:
+        logger.debug(f"Auto-VIN skipped: {exc}")
         pass  # Never let vehicle listing failure break login
 
     return token_data
