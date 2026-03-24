@@ -1,7 +1,7 @@
 # Phase 9: Config & Formatting — Implementation Plan
 
 ## Status
-in progress
+awaiting review
 
 ## Overview
 This phase adds `tyta config show` and `tyta config set` commands, a `format_ts` timestamp helper,
@@ -13,31 +13,34 @@ and distance unit conversion support. All human-mode renderers are updated to re
 
 ## Acceptance Criteria
 All must be true before this phase is marked complete:
-- [ ] All quality gates pass (see Step 4 in master.md)
-- [ ] `tyta config show` displays all config keys and their current values
-- [ ] `tyta config set date_format iso` / `tyta config set distance_unit mi` persist and take effect
-- [ ] Timestamps in human mode respect `date_format` config
-- [ ] Distance values in human mode respect `distance_unit` config
-- [ ] README has a "Configuration" section
+- [x] All quality gates pass (see Step 4 in master.md)
+- [x] `tyta config show` displays all config keys and their current values
+- [x] `tyta config set date_format iso` / `tyta config set distance_unit mi` persist and take effect
+- [x] Timestamps in human mode respect `date_format` config
+- [x] Distance values in human mode respect `distance_unit` config
+- [x] README has a "Configuration" section
 
 ## Task Breakdown
-- [ ] Add `format_ts(iso_string, date_format)` helper to `core/config.py`
-- [ ] Create `cli/config.py` with `config show` and `config set` commands
-- [ ] Register `config` group in `cli/main.py`
-- [ ] Update `cli/render.py` to accept and use `config` in renderers; apply `format_ts` to timestamps
-- [ ] Update `cli/render.py` distance rendering to respect `distance_unit`
-- [ ] Update all CLI commands to pass config to `render_output`
-- [ ] Add render tests for config-aware formatting
-- [ ] Add tests for `format_ts` and config CLI commands
-- [ ] Add "Configuration" section to README.md
+- [x] Add `format_ts(iso_string, date_format)` helper to `core/config.py`
+- [x] Add `convert_distance(meters, distance_unit)` helper to `core/config.py`
+- [x] Create `cli/config.py` with `config show` and `config set` commands
+- [x] Register `config` group in `cli/main.py`
+- [x] Update `cli/render.py` to accept and use `config` in renderers; apply `format_ts` to timestamps
+- [x] Update `cli/render.py` distance rendering to respect `distance_unit`
+- [x] Update all CLI commands (trips, vehicles, electric, climate, remote) to pass config to `render_output`
+- [x] Add render tests for config-aware formatting
+- [x] Add tests for `format_ts`, `convert_distance`, and config CLI commands
+- [x] Add "Configuration" section to README.md
 
 ## Progress Notes
-- Starting implementation in worktree at ../tyta-cli-phase-9
-- The render.py `render_output` signature needs to accept config dict; all callers need updating
+- Previous agent set up the worktree and created the phase plan but was cut off before implementation.
+- Resumed: all core functions, CLI commands, renderers, and tests written in single commit.
+- 361 tests pass, coverage 84.41%, ruff/format clean, poetry build succeeds.
+- PR: https://github.com/Stopa/tyta-cli/pull/10
 
 ## Links
 - Master plan: ../master.md
 - Spec: ../spec.md
 - Workflow: ../workflow.md
 - Branch: phase/9-config-formatting
-- PR: (add when opened)
+- PR: https://github.com/Stopa/tyta-cli/pull/10
