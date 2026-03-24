@@ -12,6 +12,7 @@ from urllib.parse import parse_qs, urlparse
 
 import httpx
 import jwt
+from loguru import logger
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -350,20 +351,61 @@ async def _refresh_tokens(refresh_token: str, username: str) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 
 
-async def login(username: str, password: str, auth_path: Path) -> dict[str, Any]:
-    """Perform full OAuth2 login and save token file.
+async def login(
+    username: str,
+    password: str,
+    auth_path: Path,
+    config_path: Path | None = None,
+) -> dict[str, Any]:
+    """Perform full OAuth2 login, save token file, and auto-set default VIN.
+
+    After a successful login, this function attempts to fetch the vehicle list.
+    If the account has exactly one vehicle, its VIN is written as ``default_vin``
+    in the config file and an informational message is included in the returned
+    dict under the ``auto_vin_message`` key. For zero or multiple vehicles the
+    config is left untouched.
+
+    Any error from the vehicle-listing step is silently ignored so that the
+    login itself never fails due to a post-login best-effort action.
 
     Args:
         username: Toyota account email.
         password: Toyota account password.
         auth_path: Path to write token file.
+        config_path: Optional path to config file; uses default if None.
 
     Returns:
-        Token data dict (same as what was written to disk).
+        Token data dict (same as what was written to disk), possibly enriched
+        with an ``auto_vin_message`` key.
 
     """
+    from tyta.core.client import ToyotaClient
+    from tyta.core.config import load_config, save_config
+    from tyta.core.vehicles import list_vehicles
+
     token_data = await _full_auth_flow(username, password)
     save_token_file(token_data, auth_path)
+
+    # Best-effort: auto-set default VIN when exactly one vehicle is linked.
+    try:
+        client = ToyotaClient(
+            access_token=token_data["access_token"],
+            uuid=token_data["uuid"],
+        )
+        vehicles = await list_vehicles(client)
+        if len(vehicles) == 1:
+            vin = vehicles[0]["vin"]
+            config = load_config(config_path)
+            config["default_vin"] = vin
+            save_config(config, config_path)
+            token_data = {
+                **token_data,
+                "auto_vin_message": f"Default VIN set to '{vin}' (single vehicle on account)",
+            }
+    except Exception as exc:
+        logger.debug(f"Auto-VIN skipped: {exc}")
+        pass  # Never let vehicle listing failure break login
+
     return token_data
 
 
