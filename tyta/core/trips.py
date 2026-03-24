@@ -1,4 +1,4 @@
-"""Trip history and summary operations."""
+"""Trip history operations."""
 
 from __future__ import annotations
 
