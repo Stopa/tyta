@@ -1,7 +1,7 @@
 # Phase 17: MCP Server — Implementation Plan
 
 ## Status
-not started
+in progress
 
 ## Overview
 Add a `tyta/mcp/` module that exposes tyta-cli operations as MCP (Model Context Protocol) tools. This allows AI assistants (Claude, etc.) to call tyta commands directly as structured tool calls, using the same `core/` functions the CLI uses — no duplication of business logic.

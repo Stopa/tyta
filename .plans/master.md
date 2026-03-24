@@ -33,7 +33,7 @@ This table is the single source of truth for phase progress. Agents must update 
 | 14 | Remove trips summary | complete | 11 | phases/phase-14-remove-trips-summary.md | phase/14-remove-trips-summary |
 | 15 | Individual Status Endpoints | complete | 14 | phases/phase-15-individual-status.md | phase/15-individual-status |
 | 16 | Shell Completions | complete | 14 | phases/phase-16-shell-completions.md | phase/16-shell-completions |
-| 17 | MCP Server | not started | 15 | phases/phase-17-mcp-server.md | phase/17-mcp-server |
+| 17 | MCP Server | in progress | 15 | phases/phase-17-mcp-server.md | phase/17-mcp-server |
 
 **Status values:** `not started` | `in progress` | `awaiting review` | `complete` | `blocked`
 
