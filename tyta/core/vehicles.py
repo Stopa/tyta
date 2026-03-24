@@ -161,6 +161,36 @@ async def _validate_vin(client: ToyotaClient, vin: str) -> None:
 
 
 # ---------------------------------------------------------------------------
+# Single vehicle lookup
+# ---------------------------------------------------------------------------
+
+
+async def get_vehicle(client: ToyotaClient, vin: str) -> dict[str, Any]:
+    """Fetch the full vehicle record for a specific VIN.
+
+    Args:
+        client: Authenticated ToyotaClient instance.
+        vin: VIN to look up.
+
+    Returns:
+        The raw vehicle dict from the API response.
+
+    Raises:
+        VehicleNotFoundError: If the VIN is not found.
+        NoVehiclesError: If the account has no vehicles.
+        ToyotaApiError: If the API returns a non-2xx response.
+
+    """
+    vehicles = await list_vehicles(client)
+    if not vehicles:
+        raise NoVehiclesError()
+    for v in vehicles:
+        if v.get("vin") == vin:
+            return v
+    raise VehicleNotFoundError(vin)
+
+
+# ---------------------------------------------------------------------------
 # Default VIN persistence
 # ---------------------------------------------------------------------------
 

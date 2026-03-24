@@ -247,6 +247,105 @@ def _render_vehicles_use(data: dict, cfg: dict) -> None:  # noqa: ARG001
 _RENDERERS["vehicles use"] = _render_vehicles_use
 
 
+def _render_vehicles_capabilities(data: dict, cfg: dict) -> None:  # noqa: ARG001
+    """Render two panels: Hardware Capabilities and Remote Service Capabilities."""
+    vin = _val(data.get("vin"))
+    extended = data.get("extended_capabilities") or {}
+    remote = data.get("remote_service_capabilities") or {}
+
+    def _bool_table(flags: dict, title: str) -> None:
+        if not flags:
+            _console.print(Panel("No flags to display.", title=title, border_style="blue"))
+            return
+        t = Table(show_header=True, header_style="bold")
+        t.add_column("Capability")
+        t.add_column("Value")
+        for key, val in sorted(flags.items()):
+            val_str = (
+                "[green]Yes[/green]"
+                if val is True
+                else ("[red]No[/red]" if val is False else _val(val))
+            )
+            t.add_row(key, val_str)
+        _console.print(Panel(t, title=f"{title} — {vin}", border_style="blue"))
+
+    _bool_table(extended, "Hardware Capabilities")
+    _bool_table(remote, "Remote Service Capabilities")
+
+
+_RENDERERS["vehicles capabilities"] = _render_vehicles_capabilities
+
+
+def _render_vehicles_features(data: dict, cfg: dict) -> None:  # noqa: ARG001
+    """Render Connected Services features panel."""
+    vin = _val(data.get("vin"))
+    features = data.get("features") or {}
+
+    if not features:
+        _console.print(
+            Panel(
+                "No features to display.", title=f"Connected Services — {vin}", border_style="blue"
+            )
+        )
+        return
+
+    t = Table(show_header=True, header_style="bold")
+    t.add_column("Feature")
+    t.add_column("Value")
+    for key, val in sorted(features.items()):
+        val_str = (
+            "[green]Yes[/green]"
+            if val is True
+            else ("[red]No[/red]" if val is False else _val(val))
+        )
+        t.add_row(key, val_str)
+    _console.print(Panel(t, title=f"Connected Services — {vin}", border_style="blue"))
+
+
+_RENDERERS["vehicles features"] = _render_vehicles_features
+
+
+def _render_vehicles_subscriptions(data: dict, cfg: dict) -> None:
+    """Render subscriptions table."""
+    vin = _val(data.get("vin"))
+    subs = data.get("subscriptions") or []
+    date_fmt = _get_date_format(cfg)
+
+    if not subs:
+        _console.print(
+            Panel("No subscriptions found.", title=f"Subscriptions — {vin}", border_style="blue")
+        )
+        return
+
+    t = Table(title=f"Subscriptions — {vin}", show_header=True, header_style="bold")
+    t.add_column("Product")
+    t.add_column("Status")
+    t.add_column("Start")
+    t.add_column("End")
+    t.add_column("Auto-Renew")
+    t.add_column("Days Remaining")
+
+    for sub in subs:
+        product = _val(sub.get("productName") or sub.get("displayProductName"))
+        status = _val(sub.get("status"))
+        start_raw = sub.get("subscriptionStartDate")
+        end_raw = sub.get("subscriptionEndDate")
+        start_str = format_ts(str(start_raw), date_fmt) if start_raw else _EM_DASH
+        end_str = format_ts(str(end_raw), date_fmt) if end_raw else _EM_DASH
+        auto_renew = sub.get("autoRenew")
+        auto_renew_str = (
+            "Yes" if auto_renew is True else ("No" if auto_renew is False else _EM_DASH)
+        )
+        days_remaining = sub.get("subscriptionRemainingDays")
+        days_str = _val(days_remaining)
+        t.add_row(product, status, start_str, end_str, auto_renew_str, days_str)
+
+    _console.print(t)
+
+
+_RENDERERS["vehicles subscriptions"] = _render_vehicles_subscriptions
+
+
 def _fmt_quantity(q: dict | None) -> str:
     if not isinstance(q, dict):
         return _val(q)
