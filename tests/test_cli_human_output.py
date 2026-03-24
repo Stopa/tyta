@@ -358,6 +358,75 @@ class TestClimateHumanOutput:
 
 
 # ---------------------------------------------------------------------------
+# Config commands
+# ---------------------------------------------------------------------------
+
+
+class TestConfigHumanOutput:
+    def test_config_show_human_output(self, tmp_config_path: Path) -> None:
+        result = runner.invoke(
+            app,
+            ["--config-file", str(tmp_config_path), "config", "show"],
+        )
+        assert result.exit_code == 0, result.output
+        assert _is_human(result), f"Expected human output, got: {result.stdout!r}"
+        assert "date_format" in result.stdout
+
+    def test_config_set_date_format_human_output(self, tmp_config_path: Path) -> None:
+        result = runner.invoke(
+            app,
+            ["--config-file", str(tmp_config_path), "config", "set", "date_format", "iso"],
+        )
+        assert result.exit_code == 0, result.output
+        assert _is_human(result), f"Expected human output, got: {result.stdout!r}"
+        assert "date_format" in result.stdout
+
+    def test_config_set_distance_unit_human_output(self, tmp_config_path: Path) -> None:
+        result = runner.invoke(
+            app,
+            ["--config-file", str(tmp_config_path), "config", "set", "distance_unit", "mi"],
+        )
+        assert result.exit_code == 0, result.output
+        assert _is_human(result), f"Expected human output, got: {result.stdout!r}"
+
+    def test_config_set_invalid_key_exits_1(self, tmp_config_path: Path) -> None:
+        result = runner.invoke(
+            app,
+            ["--config-file", str(tmp_config_path), "config", "set", "unknown_key", "val"],
+        )
+        assert result.exit_code == 1
+
+    def test_config_set_invalid_date_format_value_exits_1(self, tmp_config_path: Path) -> None:
+        result = runner.invoke(
+            app,
+            ["--config-file", str(tmp_config_path), "config", "set", "date_format", "invalid"],
+        )
+        assert result.exit_code == 1
+
+    def test_config_set_persists_to_file(self, tmp_config_path: Path) -> None:
+        import json
+
+        runner.invoke(
+            app,
+            ["--config-file", str(tmp_config_path), "config", "set", "date_format", "iso"],
+        )
+        data = json.loads(tmp_config_path.read_text())
+        assert data["date_format"] == "iso"
+
+    def test_config_show_reflects_set_value(self, tmp_config_path: Path) -> None:
+        runner.invoke(
+            app,
+            ["--config-file", str(tmp_config_path), "config", "set", "distance_unit", "mi"],
+        )
+        result = runner.invoke(
+            app,
+            ["--config-file", str(tmp_config_path), "config", "show"],
+        )
+        assert result.exit_code == 0, result.output
+        assert "mi" in result.stdout
+
+
+# ---------------------------------------------------------------------------
 # Error in human mode — nothing on stdout
 # ---------------------------------------------------------------------------
 

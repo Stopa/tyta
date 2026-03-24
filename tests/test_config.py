@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from tyta.core.config import get_config_path, load_config, save_config
+from tyta.core.config import convert_distance, format_ts, get_config_path, load_config, save_config
 
 
 class TestGetConfigPath:
@@ -76,3 +76,50 @@ class TestSaveConfig:
         save_config(original, tmp_config_path)
         loaded = load_config(tmp_config_path)
         assert loaded == original
+
+
+class TestFormatTs:
+    def test_none_returns_empty_string(self) -> None:
+        assert format_ts(None) == ""
+
+    def test_iso_passthrough(self) -> None:
+        ts = "2026-03-24T08:04:00Z"
+        assert format_ts(ts, "iso") == ts
+
+    def test_human_format_utc(self) -> None:
+        result = format_ts("2026-03-24T08:04:00Z", "human")
+        assert result == "24 Mar 2026, 08:04 UTC"
+
+    def test_human_format_with_offset(self) -> None:
+        result = format_ts("2026-03-24T10:04:00+02:00", "human")
+        assert result == "24 Mar 2026, 08:04 UTC"
+
+    def test_default_format_is_human(self) -> None:
+        result = format_ts("2026-03-24T08:04:00Z")
+        assert "Mar 2026" in result
+
+    def test_invalid_string_returned_unchanged(self) -> None:
+        result = format_ts("not-a-date", "human")
+        assert result == "not-a-date"
+
+
+class TestConvertDistance:
+    def test_none_returns_none(self) -> None:
+        value, unit = convert_distance(None, "km")
+        assert value is None
+        assert unit == "km"
+
+    def test_km_conversion(self) -> None:
+        value, unit = convert_distance(10000, "km")
+        assert abs(value - 10.0) < 0.001
+        assert unit == "km"
+
+    def test_mi_conversion(self) -> None:
+        value, unit = convert_distance(10000, "mi")
+        assert abs(value - 6.21371) < 0.001
+        assert unit == "mi"
+
+    def test_default_is_km(self) -> None:
+        value, unit = convert_distance(5000)
+        assert unit == "km"
+        assert abs(value - 5.0) < 0.001
