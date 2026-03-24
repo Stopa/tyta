@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import logging
 import os
 import stat
 from datetime import datetime, timedelta, timezone
@@ -13,8 +12,7 @@ from urllib.parse import parse_qs, urlparse
 
 import httpx
 import jwt
-
-logger = logging.getLogger(__name__)
+from loguru import logger
 
 # ---------------------------------------------------------------------------
 # Constants
