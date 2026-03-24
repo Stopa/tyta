@@ -31,6 +31,9 @@ This table is the single source of truth for phase progress. Agents must update 
 | 12 | Vehicle Info Subcommands | complete | 9 | phases/phase-12-vehicle-info.md | phase/12-vehicle-info |
 | 13 | Enhanced Climate & Status | complete | 9 | phases/phase-13-climate-status.md | phase/13-climate-status |
 | 14 | Remove trips summary | complete | 11 | phases/phase-14-remove-trips-summary.md | phase/14-remove-trips-summary |
+| 15 | Individual Status Endpoints | not started | 14 | phases/phase-15-individual-status.md | phase/15-individual-status |
+| 16 | Shell Completions | not started | 14 | phases/phase-16-shell-completions.md | phase/16-shell-completions |
+| 17 | MCP Server | not started | 15 | phases/phase-17-mcp-server.md | phase/17-mcp-server |
 
 **Status values:** `not started` | `in progress` | `awaiting review` | `complete` | `blocked`
 
@@ -39,6 +42,8 @@ This table is the single source of truth for phase progress. Agents must update 
 **Phases 9 and 10 can be developed in parallel** — they share no files and both depend only on Phase 8 being complete.
 
 **Phases 11, 12, and 13 can be developed in parallel** — they share no core/cli files and all depend only on Phase 9 being complete. They each touch different functions in `cli/render.py`; merge conflicts are trivial (adding new functions to a shared file).
+
+**Phases 15 and 16 can be developed in parallel** — they share no files and both depend only on Phase 14 being complete.
 
 ---
 
@@ -82,6 +87,7 @@ Repeat until all phases are `complete`:
    - When Phase 3 becomes `complete`: spawn implementing agents for **both Phase 4 and Phase 5 simultaneously**, each with their explicit phase number
    - When Phase 8 becomes `complete`: spawn implementing agents for **both Phase 9 and Phase 10 simultaneously**, each with their explicit phase number
    - When Phase 9 becomes `complete`: spawn implementing agents for **Phase 11, Phase 12, and Phase 13 simultaneously**, each with their explicit phase number
+   - When Phase 14 becomes `complete`: spawn implementing agents for **both Phase 15 and Phase 16 simultaneously**, each with their explicit phase number
    - Any phase that is `awaiting review` → extract the PR number and spawn a review agent
    - Note: Phase 1 goes directly to `complete` (no PR, no review) — the orchestrator does not need to spawn a review agent for it
 4. **Wait for each agent to finish**, then re-read `master.md` and repeat
@@ -127,6 +133,7 @@ Select the lowest-numbered actionable phase that is not already `in progress`. *
 - If Phase 4 is `in progress`, a second agent may claim Phase 5
 - If Phase 9 is `in progress`, a second agent may claim Phase 10
 - If any of Phases 11, 12, or 13 are `in progress`, other agents may claim the remaining ones
+- If Phase 15 is `in progress`, a second agent may claim Phase 16
 
 Before claiming, re-read this file to confirm no other agent has claimed it since you last read it.
 
