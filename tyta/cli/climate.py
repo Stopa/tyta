@@ -1,4 +1,4 @@
-"""toyota electric subcommands: status, refresh, charge-now, reserve-charge, set-charging-time."""
+"""tyta climate subcommands: status, settings, set, on, off."""
 
 from __future__ import annotations
 
@@ -9,21 +9,21 @@ from typing import Annotated
 
 import typer
 
-from mytoyota.core import auth as core_auth
-from mytoyota.core import electric as core_electric
-from mytoyota.core import envelope as env
-from mytoyota.core import vehicles as core_vehicles
-from mytoyota.core.client import ToyotaApiError, ToyotaClient
+from tyta.core import auth as core_auth
+from tyta.core import climate as core_climate
+from tyta.core import envelope as env
+from tyta.core import vehicles as core_vehicles
+from tyta.core.client import ToyotaApiError, ToyotaClient
 
 app = typer.Typer(
-    name="electric",
-    help="Electric vehicle commands.",
+    name="climate",
+    help="Climate control commands.",
     no_args_is_help=True,
 )
 
 
 def _get_state() -> dict:
-    from mytoyota.cli.main import _get_state as _gs
+    from tyta.cli.main import _get_state as _gs
 
     return _gs()
 
@@ -85,17 +85,17 @@ async def _build_client_and_vin(
 
 
 @app.command("status")
-def electric_status(
+def climate_status(
     vin: Annotated[
         str | None,
         typer.Option("--vin", help="VIN of the vehicle to query.", show_default=False),
     ] = None,
 ) -> None:
-    """Show the current electric/battery status of a vehicle."""
-    asyncio.run(_electric_status(vin))
+    """Show the current climate control status."""
+    asyncio.run(_climate_status(vin))
 
 
-async def _electric_status(vin_flag: str | None) -> None:
+async def _climate_status(vin_flag: str | None) -> None:
     state = _get_state()
     debug = state.get("debug", False)
     result = await _build_client_and_vin(vin_flag, state)
@@ -104,7 +104,7 @@ async def _electric_status(vin_flag: str | None) -> None:
     client, vin, warnings = result
 
     try:
-        data = await core_electric.get_electric_status(client, vin)
+        data = await core_climate.get_climate_status(client, vin)
     except ToyotaApiError as exc:
         if debug:
             import traceback
@@ -120,21 +120,21 @@ async def _electric_status(vin_flag: str | None) -> None:
         _emit_and_exit(env.error("unknown_error", str(exc)), exit_code=1)
         return
 
-    _emit_and_exit(env.ok({"vin": vin, "electric_status": data}, warnings=warnings))
+    _emit_and_exit(env.ok({"vin": vin, "climate_status": data}, warnings=warnings))
 
 
-@app.command("refresh")
-def electric_refresh(
+@app.command("settings")
+def climate_settings(
     vin: Annotated[
         str | None,
         typer.Option("--vin", help="VIN of the vehicle to query.", show_default=False),
     ] = None,
 ) -> None:
-    """Request a real-time EV status refresh from the vehicle (drains 12V battery)."""
-    asyncio.run(_electric_refresh(vin))
+    """Show the current climate control settings."""
+    asyncio.run(_climate_settings(vin))
 
 
-async def _electric_refresh(vin_flag: str | None) -> None:
+async def _climate_settings(vin_flag: str | None) -> None:
     state = _get_state()
     debug = state.get("debug", False)
     result = await _build_client_and_vin(vin_flag, state)
@@ -143,7 +143,7 @@ async def _electric_refresh(vin_flag: str | None) -> None:
     client, vin, warnings = result
 
     try:
-        data = await core_electric.refresh_electric_realtime_status(client, vin)
+        data = await core_climate.get_climate_settings(client, vin)
     except ToyotaApiError as exc:
         if debug:
             import traceback
@@ -159,23 +159,59 @@ async def _electric_refresh(vin_flag: str | None) -> None:
         _emit_and_exit(env.error("unknown_error", str(exc)), exit_code=1)
         return
 
-    # Always include the 12V warning — regardless of other warnings
-    all_warnings = list(warnings) + [core_electric.EV_12V_WARNING]
-    _emit_and_exit(env.ok({"vin": vin, **data}, warnings=all_warnings))
+    _emit_and_exit(env.ok({"vin": vin, "climate_settings": data}, warnings=warnings))
 
 
-@app.command("charge-now")
-def electric_charge_now(
+@app.command("set")
+def climate_set(
+    temperature: Annotated[
+        float | None,
+        typer.Option("--temperature", help="Target temperature (float)."),
+    ] = None,
+    unit: Annotated[
+        str | None,
+        typer.Option("--unit", help="Temperature unit: C or F."),
+    ] = None,
+    on: Annotated[
+        bool,
+        typer.Option("--on/", help="Turn climate settings on.", is_flag=True),
+    ] = False,
+    off: Annotated[
+        bool,
+        typer.Option("--off/", help="Turn climate settings off.", is_flag=True),
+    ] = False,
     vin: Annotated[
         str | None,
         typer.Option("--vin", help="VIN of the vehicle to query.", show_default=False),
     ] = None,
 ) -> None:
-    """Send an immediate charge start command to the vehicle."""
-    asyncio.run(_electric_charge_now(vin))
+    """Update climate settings (read-modify-write).
+
+    At least one of --temperature, --unit, --on, or --off must be provided.
+    --on and --off are mutually exclusive.
+    """
+    if on and off:
+        typer.echo(
+            "Error: --on and --off are mutually exclusive. Provide at most one.",
+            err=True,
+        )
+        raise typer.Exit(code=2)
+
+    settings_on: bool | None = None
+    if on:
+        settings_on = True
+    elif off:
+        settings_on = False
+
+    asyncio.run(_climate_set(vin, temperature, unit, settings_on))
 
 
-async def _electric_charge_now(vin_flag: str | None) -> None:
+async def _climate_set(
+    vin_flag: str | None,
+    temperature: float | None,
+    unit: str | None,
+    settings_on: bool | None,
+) -> None:
     state = _get_state()
     debug = state.get("debug", False)
     result = await _build_client_and_vin(vin_flag, state)
@@ -184,7 +220,13 @@ async def _electric_charge_now(vin_flag: str | None) -> None:
     client, vin, warnings = result
 
     try:
-        data = await core_electric.send_charge_now(client, vin)
+        data = await core_climate.update_climate_settings(
+            client,
+            vin,
+            temperature=temperature,
+            unit=unit,
+            settings_on=settings_on,
+        )
     except ToyotaApiError as exc:
         if debug:
             import traceback
@@ -203,60 +245,27 @@ async def _electric_charge_now(vin_flag: str | None) -> None:
     _emit_and_exit(env.ok({"vin": vin, **data}, warnings=warnings))
 
 
-@app.command("reserve-charge")
-def electric_reserve_charge(
-    day: Annotated[
-        str,
-        typer.Option("--day", help="Uppercase weekday name (e.g. MONDAY, TUESDAY)."),
-    ],
-    start: Annotated[
-        str,
-        typer.Option("--start", help="Start time in HH:MM 24h format."),
-    ],
-    end: Annotated[
-        str | None,
-        typer.Option("--end", help="End time in HH:MM 24h format (required for startEnd)."),
-    ] = None,
-    charge_type: Annotated[
-        str,
-        typer.Option(
-            "--charge-type",
-            help="Charge type: startOnly or startEnd. Defaults to startOnly.",
-        ),
-    ] = "startOnly",
+@app.command("on")
+def climate_on(
     vin: Annotated[
         str | None,
         typer.Option("--vin", help="VIN of the vehicle to query.", show_default=False),
     ] = None,
 ) -> None:
-    """Reserve a charging schedule on the vehicle."""
-    asyncio.run(_electric_reserve_charge(vin, day, start, end, charge_type))
+    """Start climate control on the vehicle."""
+    asyncio.run(_climate_on(vin))
 
 
-async def _electric_reserve_charge(
-    vin_flag: str | None,
-    day: str,
-    start: str,
-    end: str | None,
-    charge_type: str,
-) -> None:
+async def _climate_on(vin_flag: str | None) -> None:
     state = _get_state()
     debug = state.get("debug", False)
-
-    # Validate: startEnd charge_type requires --end
-    if end is not None and charge_type == "startOnly":
-        charge_type = "startEnd"
-
     result = await _build_client_and_vin(vin_flag, state)
     if result is None:
         return
     client, vin, warnings = result
 
     try:
-        data = await core_electric.send_reserve_charge(client, vin, day, start, end, charge_type)
-    except ValueError as exc:
-        _emit_and_exit(env.error("invalid_input", str(exc)), exit_code=1)
-        return
+        data = await core_climate.send_climate_on(client, vin)
     except ToyotaApiError as exc:
         if debug:
             import traceback
@@ -275,60 +284,27 @@ async def _electric_reserve_charge(
     _emit_and_exit(env.ok({"vin": vin, **data}, warnings=warnings))
 
 
-@app.command("set-charging-time")
-def electric_set_charging_time(
-    day: Annotated[
-        str,
-        typer.Option("--day", help="Uppercase weekday name (e.g. MONDAY, TUESDAY)."),
-    ],
-    start: Annotated[
-        str,
-        typer.Option("--start", help="Start time in HH:MM 24h format."),
-    ],
-    end: Annotated[
-        str | None,
-        typer.Option("--end", help="End time in HH:MM 24h format (required for startEnd)."),
-    ] = None,
-    charge_type: Annotated[
-        str,
-        typer.Option(
-            "--charge-type",
-            help="Charge type: startOnly or startEnd. Defaults to startOnly.",
-        ),
-    ] = "startOnly",
+@app.command("off")
+def climate_off(
     vin: Annotated[
         str | None,
         typer.Option("--vin", help="VIN of the vehicle to query.", show_default=False),
     ] = None,
 ) -> None:
-    """Set the charging time schedule on the vehicle."""
-    asyncio.run(_electric_set_charging_time(vin, day, start, end, charge_type))
+    """Stop climate control on the vehicle."""
+    asyncio.run(_climate_off(vin))
 
 
-async def _electric_set_charging_time(
-    vin_flag: str | None,
-    day: str,
-    start: str,
-    end: str | None,
-    charge_type: str,
-) -> None:
+async def _climate_off(vin_flag: str | None) -> None:
     state = _get_state()
     debug = state.get("debug", False)
-
-    # Validate: startEnd charge_type requires --end
-    if end is not None and charge_type == "startOnly":
-        charge_type = "startEnd"
-
     result = await _build_client_and_vin(vin_flag, state)
     if result is None:
         return
     client, vin, warnings = result
 
     try:
-        data = await core_electric.send_set_charging_time(client, vin, day, start, end, charge_type)
-    except ValueError as exc:
-        _emit_and_exit(env.error("invalid_input", str(exc)), exit_code=1)
-        return
+        data = await core_climate.send_climate_off(client, vin)
     except ToyotaApiError as exc:
         if debug:
             import traceback

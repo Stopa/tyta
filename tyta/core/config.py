@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-DEFAULT_CONFIG_PATH = Path.home() / ".config" / "mytoyota-cli" / "config.json"
+DEFAULT_CONFIG_PATH = Path.home() / ".config" / "tyta-cli" / "config.json"
 
 
 def get_config_path(override: str | None = None) -> Path:

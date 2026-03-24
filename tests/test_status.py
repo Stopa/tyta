@@ -8,8 +8,8 @@ import httpx
 import pytest
 import respx
 
-from mytoyota.core.client import API_BASE_URL, ToyotaClient
-from mytoyota.core.status import get_status
+from tyta.core.client import API_BASE_URL, ToyotaClient
+from tyta.core.status import get_status
 
 # ---------------------------------------------------------------------------
 # Sample API responses
@@ -185,10 +185,10 @@ async def test_get_status_none_payload(client):
 
 
 def test_cli_status_success_with_explicit_vin(valid_token_file):
-    """toyota status --vin <vin> returns ok envelope with all status sections."""
+    """tyta status --vin <vin> returns ok envelope with all status sections."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -215,10 +215,10 @@ def test_cli_status_success_with_explicit_vin(valid_token_file):
 
 
 def test_cli_status_auto_select_emits_warning(valid_token_file):
-    """toyota status without VIN emits warning when auto-selecting single vehicle."""
+    """tyta status without VIN emits warning when auto-selecting single vehicle."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -236,10 +236,10 @@ def test_cli_status_auto_select_emits_warning(valid_token_file):
 
 
 def test_cli_status_explicit_vin_no_warnings(valid_token_file):
-    """toyota status with explicit --vin does NOT produce auto-select warnings."""
+    """tyta status with explicit --vin does NOT produce auto-select warnings."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -261,10 +261,10 @@ def test_cli_status_explicit_vin_no_warnings(valid_token_file):
 
 
 def test_cli_status_not_authenticated(tmp_auth_path):
-    """toyota status returns not_authenticated when no token file."""
+    """tyta status returns not_authenticated when no token file."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     result = runner.invoke(
@@ -279,10 +279,10 @@ def test_cli_status_not_authenticated(tmp_auth_path):
 
 
 def test_cli_status_vehicle_not_found(valid_token_file):
-    """toyota status --vin with unknown VIN returns vehicle_not_found error."""
+    """tyta status --vin with unknown VIN returns vehicle_not_found error."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -301,16 +301,16 @@ def test_cli_status_vehicle_not_found(valid_token_file):
 
 
 def test_cli_status_token_expired(expired_token_file):
-    """toyota status returns token_expired when tokens are expired."""
+    """tyta status returns token_expired when tokens are expired."""
     from unittest.mock import patch
 
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
-    from mytoyota.core.auth import TokenExpiredError
+    from tyta.cli.main import app
+    from tyta.core.auth import TokenExpiredError
 
     runner = CliRunner()
-    with patch("mytoyota.core.auth.get_valid_token", side_effect=TokenExpiredError()):
+    with patch("tyta.core.auth.get_valid_token", side_effect=TokenExpiredError()):
         result = runner.invoke(app, ["--auth-file", str(expired_token_file), "status"])
 
     assert result.exit_code == 1, result.output
@@ -320,10 +320,10 @@ def test_cli_status_token_expired(expired_token_file):
 
 
 def test_cli_status_no_vehicles(valid_token_file):
-    """toyota status returns no_vehicles when account has no linked vehicles."""
+    """tyta status returns no_vehicles when account has no linked vehicles."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -339,10 +339,10 @@ def test_cli_status_no_vehicles(valid_token_file):
 
 
 def test_cli_status_api_error_on_status_fetch(valid_token_file):
-    """toyota status returns api_error when a status endpoint returns non-2xx."""
+    """tyta status returns api_error when a status endpoint returns non-2xx."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -379,10 +379,10 @@ def test_cli_status_api_error_on_status_fetch(valid_token_file):
 
 
 def test_cli_status_vin_resolution_api_error(valid_token_file):
-    """toyota status returns api_error when vehicles list endpoint fails."""
+    """tyta status returns api_error when vehicles list endpoint fails."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:

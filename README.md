@@ -1,4 +1,4 @@
-# mytoyota-cli
+# tyta-cli
 
 A command-line interface for Toyota Connected Services (EU). Communicate with your Toyota vehicle
 directly from the terminal or from automation scripts.
@@ -8,7 +8,7 @@ directly from the terminal or from automation scripts.
 ## Install
 
 ```bash
-pipx install mytoyota-cli
+pipx install tyta-cli
 ```
 
 Or for development:
@@ -21,19 +21,19 @@ pipx install --editable .
 
 ```bash
 # Authenticate
-toyota auth login
+tyta auth login
 
 # Check auth status
-toyota auth status
+tyta auth status
 
 # List your vehicles
-toyota vehicles list
+tyta vehicles list
 
 # Set a default vehicle (so you don't need --vin on every command)
-toyota vehicles use JTDKB3FU803012345
+tyta vehicles use JTDKB3FU803012345
 
 # Show vehicle status
-toyota status
+tyta status
 ```
 
 ## Global Options
@@ -42,8 +42,8 @@ These options are accepted by every command:
 
 | Option | Env Var | Default | Description |
 |---|---|---|---|
-| `--auth-file PATH` | `TOYOTA_AUTH_FILE` | `~/.config/mytoyota-cli/auth.json` | Path to auth token file |
-| `--config-file PATH` | `TOYOTA_CONFIG_FILE` | `~/.config/mytoyota-cli/config.json` | Path to config file |
+| `--auth-file PATH` | `TOYOTA_AUTH_FILE` | `~/.config/tyta-cli/auth.json` | Path to auth token file |
+| `--config-file PATH` | `TOYOTA_CONFIG_FILE` | `~/.config/tyta-cli/config.json` | Path to config file |
 | `--debug` | — | off | Enable debug logs to stderr; show tracebacks on error |
 
 ## Environment Variables
@@ -64,7 +64,7 @@ automatically whenever tokens expire — no manual intervention needed.
 ```bash
 export TOYOTA_USERNAME="user@example.com"
 export TOYOTA_PASSWORD="secret"
-toyota status   # re-auths silently if tokens have expired
+tyta status   # re-auths silently if tokens have expired
 ```
 
 ## Commands
@@ -72,25 +72,25 @@ toyota status   # re-auths silently if tokens have expired
 ### Auth
 
 ```bash
-toyota auth login       # Authenticate and save tokens
-toyota auth logout      # Delete saved tokens
-toyota auth status      # Show authentication state and token expiry
+tyta auth login       # Authenticate and save tokens
+tyta auth logout      # Delete saved tokens
+tyta auth status      # Show authentication state and token expiry
 ```
 
-`toyota auth login` supports non-interactive mode via `TOYOTA_USERNAME` and `TOYOTA_PASSWORD`
+`tyta auth login` supports non-interactive mode via `TOYOTA_USERNAME` and `TOYOTA_PASSWORD`
 environment variables.
 
 ### Vehicles
 
 ```bash
-toyota vehicles list            # List all vehicles linked to the account
-toyota vehicles use <VIN>       # Set the default VIN (validates against API)
+tyta vehicles list            # List all vehicles linked to the account
+tyta vehicles use <VIN>       # Set the default VIN (validates against API)
 ```
 
 ### Status
 
 ```bash
-toyota status [--vin VIN]
+tyta status [--vin VIN]
 ```
 
 Returns dashboard (odometer, fuel level), location, lock status, and vehicle health.
@@ -98,15 +98,15 @@ Returns dashboard (odometer, fuel level), location, lock status, and vehicle hea
 ### Electric
 
 ```bash
-toyota electric status [--vin VIN]
-toyota electric refresh [--vin VIN]     # Real-time refresh (warns about 12V drain)
-toyota electric charge-now [--vin VIN]
+tyta electric status [--vin VIN]
+tyta electric refresh [--vin VIN]     # Real-time refresh (warns about 12V drain)
+tyta electric charge-now [--vin VIN]
 
-toyota electric reserve-charge \
+tyta electric reserve-charge \
     --day MONDAY --start 07:00 [--end 08:00] [--charge-type startOnly|startEnd] \
     [--vin VIN]
 
-toyota electric set-charging-time \
+tyta electric set-charging-time \
     --day MONDAY --start 07:00 [--end 08:00] [--charge-type startOnly|startEnd] \
     [--vin VIN]
 ```
@@ -121,22 +121,22 @@ toyota electric set-charging-time \
 ### Climate
 
 ```bash
-toyota climate status [--vin VIN]
-toyota climate settings [--vin VIN]
-toyota climate set [--temperature FLOAT] [--unit C|F] [--on | --off] [--vin VIN]
-toyota climate on [--vin VIN]
-toyota climate off [--vin VIN]
+tyta climate status [--vin VIN]
+tyta climate settings [--vin VIN]
+tyta climate set [--temperature FLOAT] [--unit C|F] [--on | --off] [--vin VIN]
+tyta climate on [--vin VIN]
+tyta climate off [--vin VIN]
 ```
 
-`toyota climate set` performs a read-modify-write: it fetches current settings, applies your
+`tyta climate set` performs a read-modify-write: it fetches current settings, applies your
 changes, and POSTs them back. All flags are optional; omitting `--on`/`--off` leaves the on/off
 state unchanged.
 
 ### Trips
 
 ```bash
-toyota trips list [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--routes] [--vin VIN]
-toyota trips summary [--period day|week|month|year] [--vin VIN]
+tyta trips list [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--routes] [--vin VIN]
+tyta trips summary [--period day|week|month|year] [--vin VIN]
 ```
 
 `trips list` defaults to the last 30 days. `--routes` includes per-trip route geometry.
@@ -153,14 +153,14 @@ All remote commands are fire-and-forget. The API acknowledges immediately; vehic
 asynchronous.
 
 ```bash
-toyota remote lock [--vin VIN]
-toyota remote unlock [--vin VIN]
-toyota remote horn [--vin VIN]
-toyota remote find [--vin VIN]          # Flash lights + sound horn
-toyota remote headlights on [--vin VIN]
-toyota remote headlights off [--vin VIN]
-toyota remote hazard on [--vin VIN]
-toyota remote hazard off [--vin VIN]
+tyta remote lock [--vin VIN]
+tyta remote unlock [--vin VIN]
+tyta remote horn [--vin VIN]
+tyta remote find [--vin VIN]          # Flash lights + sound horn
+tyta remote headlights on [--vin VIN]
+tyta remote headlights off [--vin VIN]
+tyta remote hazard on [--vin VIN]
+tyta remote hazard off [--vin VIN]
 ```
 
 ## VIN Resolution
@@ -169,7 +169,7 @@ For all per-vehicle commands, the VIN is resolved in this order:
 
 1. `--vin` flag on the command
 2. `TOYOTA_VIN` environment variable
-3. `default_vin` from config file (set via `toyota vehicles use <vin>`)
+3. `default_vin` from config file (set via `tyta vehicles use <vin>`)
 4. Auto-select if the account has exactly one vehicle (emits a warning)
 
 ## Output Format
@@ -203,7 +203,7 @@ All output is **JSON** printed to stdout. Scripts and LLMs always receive parsea
   "ok": false,
   "error": {
     "code": "not_authenticated",
-    "message": "Not authenticated. Run `toyota auth login`."
+    "message": "Not authenticated. Run `tyta auth login`."
   }
 }
 ```
@@ -234,8 +234,8 @@ All output is **JSON** printed to stdout. Scripts and LLMs always receive parsea
 Pass `--debug` to enable verbose logs on stderr and print tracebacks on error:
 
 ```bash
-toyota --debug status
-toyota --debug auth login
+tyta --debug status
+tyta --debug auth login
 ```
 
 Logs go to **stderr**; JSON output always goes to **stdout**.

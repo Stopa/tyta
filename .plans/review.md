@@ -1,4 +1,4 @@
-# mytoyota-cli — Code Review Agent Instructions
+# tyta-cli — Code Review Agent Instructions
 
 ## Role
 
@@ -28,9 +28,9 @@ Work through every section. For each issue, note the file and line number.
 ### 1. Spec Compliance
 
 - [ ] All commands implemented match the command reference in `spec.md` exactly (names, flags, defaults)
-- [ ] `toyota auth status` returns the documented `data` shape (`authenticated`, `username`, `expires_at`, `expired`)
-- [ ] `toyota remote headlights` and `toyota remote hazard` are Typer subcommand groups — `on` and `off` are subcommands, not positional args
-- [ ] `toyota remote find` flashes lights and sounds horn
+- [ ] `tyta auth status` returns the documented `data` shape (`authenticated`, `username`, `expires_at`, `expired`)
+- [ ] `tyta remote headlights` and `tyta remote hazard` are Typer subcommand groups — `on` and `off` are subcommands, not positional args
+- [ ] `tyta remote find` flashes lights and sounds horn
 - [ ] `--charge-type` defaults to `startOnly`; `startEnd` is used when `--end` is provided
 - [ ] `trips summary` date ranges are computed correctly for all four periods (`day`, `week`, `month`, `year`)
 - [ ] `trips list` defaults to the last 30 days when `--from`/`--to` are omitted
@@ -72,7 +72,7 @@ Work through every section. For each issue, note the file and line number.
 
 - [ ] All remote commands return a `command_queued` envelope immediately — they do not poll
 - [ ] No remote command implies the vehicle confirmed execution
-- [ ] `toyota electric refresh` always includes the 12V battery warning in `warnings`
+- [ ] `tyta electric refresh` always includes the 12V battery warning in `warnings`
 
 ### 7. Request Headers
 

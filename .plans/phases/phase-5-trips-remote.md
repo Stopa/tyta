@@ -4,7 +4,7 @@
 awaiting review
 
 ## Overview
-Implements the `toyota trips` and `toyota remote` command groups. Trips provides
+Implements the `tyta trips` and `tyta remote` command groups. Trips provides
 historical trip data and summaries. Remote commands (lock, unlock, horn,
 headlights, hazard, find) are fire-and-forget and return a `command_queued`
 envelope immediately.
@@ -15,11 +15,11 @@ envelope immediately.
 ## Acceptance Criteria
 All must be true before this phase is marked complete:
 - [ ] All quality gates pass (see Step 4 in master.md)
-- [ ] `toyota trips list` defaults to last 30 days; `--from`/`--to` accept YYYY-MM-DD
-- [ ] `toyota trips list --routes` includes per-trip route geometry
-- [ ] `toyota trips summary` supports `--period day|week|month|year` (default: month)
+- [ ] `tyta trips list` defaults to last 30 days; `--from`/`--to` accept YYYY-MM-DD
+- [ ] `tyta trips list --routes` includes per-trip route geometry
+- [ ] `tyta trips summary` supports `--period day|week|month|year` (default: month)
 - [ ] Date ranges for summary are computed correctly per period
-- [ ] All `toyota remote` commands return `command_queued` envelope
+- [ ] All `tyta remote` commands return `command_queued` envelope
 - [ ] `headlights` and `hazard` are Typer subcommand groups with `on`/`off` subcommands
 - [ ] `find` flashes lights + sounds horn
 - [ ] `--wait` flag is not implemented on any remote command
@@ -54,4 +54,4 @@ All must be true before this phase is marked complete:
 - Spec: ../spec.md
 - Workflow: ../workflow.md
 - Branch: phase/5-trips-remote
-- PR: https://github.com/Stopa/mytoyota-cli/pull/3
+- PR: https://github.com/Stopa/tyta-cli/pull/3

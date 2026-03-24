@@ -12,8 +12,8 @@ import respx
 from httpx import Response
 from typer.testing import CliRunner
 
-from mytoyota.core.client import API_BASE_URL, ToyotaApiError, ToyotaClient
-from mytoyota.core.trips import VEHICLE_TRIPS_ENDPOINT, get_summary, list_trips
+from tyta.core.client import API_BASE_URL, ToyotaApiError, ToyotaClient
+from tyta.core.trips import VEHICLE_TRIPS_ENDPOINT, get_summary, list_trips
 
 # ---------------------------------------------------------------------------
 # Fixtures & helpers
@@ -81,7 +81,7 @@ runner = CliRunner()
 
 def run_trips(args: list, auth_file: Path, config_file: Path | None = None) -> object:
     """Invoke the trips CLI commands with auth and optional config file."""
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     base_args = ["--auth-file", str(auth_file)]
     if config_file is not None:
@@ -557,18 +557,18 @@ class TestCLITripsErrorPaths:
     """Cover the remaining error branches in cli/trips.py."""
 
     def test_list_token_expired(self, expired_token_file: Path, tmp_config_path: Path) -> None:
-        from mytoyota.core.auth import TokenExpiredError
+        from tyta.core.auth import TokenExpiredError
 
-        with patch("mytoyota.core.auth.get_valid_token", side_effect=TokenExpiredError()):
+        with patch("tyta.core.auth.get_valid_token", side_effect=TokenExpiredError()):
             result = run_trips(["list", "--vin", SAMPLE_VIN], expired_token_file, tmp_config_path)
         output = json.loads(result.output)
         assert output["ok"] is False
         assert output["error"]["code"] == "token_expired"
 
     def test_summary_token_expired(self, expired_token_file: Path, tmp_config_path: Path) -> None:
-        from mytoyota.core.auth import TokenExpiredError
+        from tyta.core.auth import TokenExpiredError
 
-        with patch("mytoyota.core.auth.get_valid_token", side_effect=TokenExpiredError()):
+        with patch("tyta.core.auth.get_valid_token", side_effect=TokenExpiredError()):
             result = run_trips(
                 ["summary", "--vin", SAMPLE_VIN], expired_token_file, tmp_config_path
             )
@@ -578,7 +578,7 @@ class TestCLITripsErrorPaths:
 
     def test_list_malformed_token_debug(self, tmp_auth_path: Path, tmp_config_path: Path) -> None:
         tmp_auth_path.write_text("not-valid-json{")
-        from mytoyota.cli.main import app
+        from tyta.cli.main import app
 
         result = runner.invoke(
             app,
@@ -601,7 +601,7 @@ class TestCLITripsErrorPaths:
         self, tmp_auth_path: Path, tmp_config_path: Path
     ) -> None:
         tmp_auth_path.write_text("not-valid-json{")
-        from mytoyota.cli.main import app
+        from tyta.cli.main import app
 
         result = runner.invoke(
             app,
@@ -627,7 +627,7 @@ class TestCLITripsErrorPaths:
         respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
             return_value=Response(500, text="Internal Server Error")
         )
-        from mytoyota.cli.main import app
+        from tyta.cli.main import app
 
         result = runner.invoke(
             app,
@@ -653,7 +653,7 @@ class TestCLITripsErrorPaths:
         respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
             return_value=Response(500, text="Internal Server Error")
         )
-        from mytoyota.cli.main import app
+        from tyta.cli.main import app
 
         result = runner.invoke(
             app,
@@ -682,7 +682,7 @@ class TestCLITripsErrorPaths:
         respx.get(f"{API_BASE_URL}{VEHICLE_TRIPS_ENDPOINT}").mock(
             return_value=Response(503, text="Service Unavailable")
         )
-        from mytoyota.cli.main import app
+        from tyta.cli.main import app
 
         result = runner.invoke(
             app,
@@ -711,7 +711,7 @@ class TestCLITripsErrorPaths:
         respx.get(f"{API_BASE_URL}{VEHICLE_TRIPS_ENDPOINT}").mock(
             side_effect=RuntimeError("unexpected boom")
         )
-        from mytoyota.cli.main import app
+        from tyta.cli.main import app
 
         result = runner.invoke(
             app,
@@ -740,7 +740,7 @@ class TestCLITripsErrorPaths:
         respx.get(f"{API_BASE_URL}{VEHICLE_TRIPS_ENDPOINT}").mock(
             return_value=Response(503, text="Service Unavailable")
         )
-        from mytoyota.cli.main import app
+        from tyta.cli.main import app
 
         result = runner.invoke(
             app,
@@ -769,7 +769,7 @@ class TestCLITripsErrorPaths:
         respx.get(f"{API_BASE_URL}{VEHICLE_TRIPS_ENDPOINT}").mock(
             side_effect=RuntimeError("unexpected boom")
         )
-        from mytoyota.cli.main import app
+        from tyta.cli.main import app
 
         result = runner.invoke(
             app,

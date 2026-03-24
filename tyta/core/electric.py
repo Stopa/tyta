@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from mytoyota.core.client import ToyotaClient
+from tyta.core.client import ToyotaClient
 
 # ---------------------------------------------------------------------------
 # Endpoint constants

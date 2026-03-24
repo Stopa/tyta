@@ -19,4 +19,4 @@ jobs:
       - run: poetry install --with dev
       - run: poetry run ruff check .
       - run: poetry run ruff format --check .
-      - run: poetry run pytest --cov=mytoyota --cov-fail-under=80
+      - run: poetry run pytest --cov=tyta --cov-fail-under=80

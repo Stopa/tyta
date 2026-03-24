@@ -8,8 +8,8 @@ import httpx
 import pytest
 import respx
 
-from mytoyota.core.client import API_BASE_URL, ToyotaClient
-from mytoyota.core.electric import (
+from tyta.core.client import API_BASE_URL, ToyotaClient
+from tyta.core.electric import (
     EV_12V_WARNING,
     _parse_time,
     get_electric_status,
@@ -208,10 +208,10 @@ def _mock_vehicle_list():
 
 
 def test_cli_electric_status_success(valid_token_file):
-    """toyota electric status returns ok envelope with electric data."""
+    """tyta electric status returns ok envelope with electric data."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -232,10 +232,10 @@ def test_cli_electric_status_success(valid_token_file):
 
 
 def test_cli_electric_refresh_always_includes_12v_warning(valid_token_file):
-    """toyota electric refresh always includes the 12V battery warning."""
+    """tyta electric refresh always includes the 12V battery warning."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -263,10 +263,10 @@ def test_cli_electric_refresh_always_includes_12v_warning(valid_token_file):
 
 
 def test_cli_electric_refresh_12v_warning_always_present_even_with_auto_select(valid_token_file):
-    """toyota electric refresh still has 12V warning even with auto-select vehicle warning."""
+    """tyta electric refresh still has 12V warning even with auto-select vehicle warning."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -289,10 +289,10 @@ def test_cli_electric_refresh_12v_warning_always_present_even_with_auto_select(v
 
 
 def test_cli_electric_charge_now_returns_queued(valid_token_file):
-    """toyota electric charge-now returns command_queued envelope."""
+    """tyta electric charge-now returns command_queued envelope."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -319,10 +319,10 @@ def test_cli_electric_charge_now_returns_queued(valid_token_file):
 
 
 def test_cli_electric_reserve_charge_start_only(valid_token_file):
-    """toyota electric reserve-charge with --day and --start sends startOnly schedule."""
+    """tyta electric reserve-charge with --day and --start sends startOnly schedule."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -356,10 +356,10 @@ def test_cli_electric_reserve_charge_start_only(valid_token_file):
 
 
 def test_cli_electric_reserve_charge_with_end_auto_upgrades_to_start_end(valid_token_file):
-    """toyota electric reserve-charge with --end auto-sets charge-type to startEnd."""
+    """tyta electric reserve-charge with --end auto-sets charge-type to startEnd."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -394,10 +394,10 @@ def test_cli_electric_reserve_charge_with_end_auto_upgrades_to_start_end(valid_t
 
 
 def test_cli_electric_set_charging_time(valid_token_file):
-    """toyota electric set-charging-time returns command_queued envelope."""
+    """tyta electric set-charging-time returns command_queued envelope."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -428,10 +428,10 @@ def test_cli_electric_set_charging_time(valid_token_file):
 
 
 def test_cli_electric_status_not_authenticated(tmp_auth_path):
-    """toyota electric status returns not_authenticated when no token file."""
+    """tyta electric status returns not_authenticated when no token file."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     result = runner.invoke(
@@ -446,10 +446,10 @@ def test_cli_electric_status_not_authenticated(tmp_auth_path):
 
 
 def test_cli_electric_refresh_api_error(valid_token_file):
-    """toyota electric refresh returns api_error on non-2xx response."""
+    """tyta electric refresh returns api_error on non-2xx response."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -476,16 +476,16 @@ def test_cli_electric_refresh_api_error(valid_token_file):
 
 
 def test_cli_electric_status_token_expired(expired_token_file):
-    """toyota electric status returns token_expired when tokens are expired."""
+    """tyta electric status returns token_expired when tokens are expired."""
     from unittest.mock import patch
 
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
-    from mytoyota.core.auth import TokenExpiredError
+    from tyta.cli.main import app
+    from tyta.core.auth import TokenExpiredError
 
     runner = CliRunner()
-    with patch("mytoyota.core.auth.get_valid_token", side_effect=TokenExpiredError()):
+    with patch("tyta.core.auth.get_valid_token", side_effect=TokenExpiredError()):
         result = runner.invoke(app, ["--auth-file", str(expired_token_file), "electric", "status"])
 
     assert result.exit_code == 1, result.output
@@ -495,10 +495,10 @@ def test_cli_electric_status_token_expired(expired_token_file):
 
 
 def test_cli_electric_status_no_vehicles(valid_token_file):
-    """toyota electric status returns no_vehicles when account has no linked vehicles."""
+    """tyta electric status returns no_vehicles when account has no linked vehicles."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -514,10 +514,10 @@ def test_cli_electric_status_no_vehicles(valid_token_file):
 
 
 def test_cli_electric_status_vehicle_not_found(valid_token_file):
-    """toyota electric status returns vehicle_not_found for unknown VIN."""
+    """tyta electric status returns vehicle_not_found for unknown VIN."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -543,10 +543,10 @@ def test_cli_electric_status_vehicle_not_found(valid_token_file):
 
 
 def test_cli_electric_status_vin_resolution_api_error(valid_token_file):
-    """toyota electric status returns api_error when vehicles endpoint fails."""
+    """tyta electric status returns api_error when vehicles endpoint fails."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -572,10 +572,10 @@ def test_cli_electric_status_vin_resolution_api_error(valid_token_file):
 
 
 def test_cli_electric_status_api_error(valid_token_file):
-    """toyota electric status returns api_error when electric status endpoint fails."""
+    """tyta electric status returns api_error when electric status endpoint fails."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -602,10 +602,10 @@ def test_cli_electric_status_api_error(valid_token_file):
 
 
 def test_cli_electric_charge_now_not_authenticated(tmp_auth_path):
-    """toyota electric charge-now returns not_authenticated when no token file."""
+    """tyta electric charge-now returns not_authenticated when no token file."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     result = runner.invoke(
@@ -620,10 +620,10 @@ def test_cli_electric_charge_now_not_authenticated(tmp_auth_path):
 
 
 def test_cli_electric_charge_now_api_error(valid_token_file):
-    """toyota electric charge-now returns api_error when command endpoint fails."""
+    """tyta electric charge-now returns api_error when command endpoint fails."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -650,10 +650,10 @@ def test_cli_electric_charge_now_api_error(valid_token_file):
 
 
 def test_cli_electric_reserve_charge_api_error(valid_token_file):
-    """toyota electric reserve-charge returns api_error when command endpoint fails."""
+    """tyta electric reserve-charge returns api_error when command endpoint fails."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -684,10 +684,10 @@ def test_cli_electric_reserve_charge_api_error(valid_token_file):
 
 
 def test_cli_electric_reserve_charge_invalid_time(valid_token_file):
-    """toyota electric reserve-charge returns invalid_input for bad time format."""
+    """tyta electric reserve-charge returns invalid_input for bad time format."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -715,10 +715,10 @@ def test_cli_electric_reserve_charge_invalid_time(valid_token_file):
 
 
 def test_cli_electric_set_charging_time_api_error(valid_token_file):
-    """toyota electric set-charging-time returns api_error on command failure."""
+    """tyta electric set-charging-time returns api_error on command failure."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -749,10 +749,10 @@ def test_cli_electric_set_charging_time_api_error(valid_token_file):
 
 
 def test_cli_electric_refresh_not_authenticated(tmp_auth_path):
-    """toyota electric refresh returns not_authenticated when no token file."""
+    """tyta electric refresh returns not_authenticated when no token file."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     result = runner.invoke(
@@ -767,10 +767,10 @@ def test_cli_electric_refresh_not_authenticated(tmp_auth_path):
 
 
 def test_cli_electric_reserve_charge_not_authenticated(tmp_auth_path):
-    """toyota electric reserve-charge returns not_authenticated when no token file."""
+    """tyta electric reserve-charge returns not_authenticated when no token file."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     result = runner.invoke(
@@ -794,10 +794,10 @@ def test_cli_electric_reserve_charge_not_authenticated(tmp_auth_path):
 
 
 def test_cli_electric_set_charging_time_not_authenticated(tmp_auth_path):
-    """toyota electric set-charging-time returns not_authenticated when no token file."""
+    """tyta electric set-charging-time returns not_authenticated when no token file."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     result = runner.invoke(
@@ -821,10 +821,10 @@ def test_cli_electric_set_charging_time_not_authenticated(tmp_auth_path):
 
 
 def test_cli_electric_set_charging_time_invalid_time(valid_token_file):
-    """toyota electric set-charging-time returns invalid_input for bad time format."""
+    """tyta electric set-charging-time returns invalid_input for bad time format."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -852,10 +852,10 @@ def test_cli_electric_set_charging_time_invalid_time(valid_token_file):
 
 
 def test_cli_electric_reserve_charge_with_explicit_start_end_type(valid_token_file):
-    """toyota electric reserve-charge with --charge-type startEnd sends correct body."""
+    """tyta electric reserve-charge with --charge-type startEnd sends correct body."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -891,10 +891,10 @@ def test_cli_electric_reserve_charge_with_explicit_start_end_type(valid_token_fi
 
 
 def test_cli_electric_status_invalid_config(tmp_path):
-    """toyota electric status returns invalid_config for malformed token file."""
+    """tyta electric status returns invalid_config for malformed token file."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     bad_token_file = tmp_path / "auth.json"
     bad_token_file.write_text("not valid json {{{")
@@ -912,18 +912,18 @@ def test_cli_electric_status_invalid_config(tmp_path):
 
 
 def test_cli_electric_status_unknown_error(valid_token_file):
-    """toyota electric status returns unknown_error for unexpected exceptions."""
+    """tyta electric status returns unknown_error for unexpected exceptions."""
     from unittest.mock import patch
 
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
         _mock_vehicle_list()
         with patch(
-            "mytoyota.core.electric.get_electric_status",
+            "tyta.core.electric.get_electric_status",
             side_effect=RuntimeError("unexpected"),
         ):
             result = runner.invoke(
@@ -945,18 +945,18 @@ def test_cli_electric_status_unknown_error(valid_token_file):
 
 
 def test_cli_electric_refresh_unknown_error(valid_token_file):
-    """toyota electric refresh returns unknown_error for unexpected exceptions."""
+    """tyta electric refresh returns unknown_error for unexpected exceptions."""
     from unittest.mock import patch
 
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
         _mock_vehicle_list()
         with patch(
-            "mytoyota.core.electric.refresh_electric_realtime_status",
+            "tyta.core.electric.refresh_electric_realtime_status",
             side_effect=RuntimeError("unexpected"),
         ):
             result = runner.invoke(
@@ -978,18 +978,18 @@ def test_cli_electric_refresh_unknown_error(valid_token_file):
 
 
 def test_cli_electric_charge_now_unknown_error(valid_token_file):
-    """toyota electric charge-now returns unknown_error for unexpected exceptions."""
+    """tyta electric charge-now returns unknown_error for unexpected exceptions."""
     from unittest.mock import patch
 
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
         _mock_vehicle_list()
         with patch(
-            "mytoyota.core.electric.send_charge_now",
+            "tyta.core.electric.send_charge_now",
             side_effect=RuntimeError("unexpected"),
         ):
             result = runner.invoke(

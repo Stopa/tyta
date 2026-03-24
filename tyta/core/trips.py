@@ -6,7 +6,7 @@ import calendar
 from datetime import date, timedelta
 from typing import Any
 
-from mytoyota.core.client import ToyotaClient
+from tyta.core.client import ToyotaClient
 
 # ---------------------------------------------------------------------------
 # Endpoint constants

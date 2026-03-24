@@ -56,4 +56,4 @@ Rewrote README from the minimal stub. Now covers:
 - Spec: ../spec.md
 - Workflow: ../workflow.md
 - Branch: phase/6-polish
-- PR: https://github.com/Stopa/mytoyota-cli/pull/5
+- PR: https://github.com/Stopa/tyta-cli/pull/5

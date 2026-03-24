@@ -13,18 +13,18 @@ on Phase 2's `ToyotaClient` to call the vehicle and status endpoints.
 ## Acceptance Criteria
 All must be true before this phase is marked complete:
 - [ ] All quality gates pass (see Step 4 in master.md)
-- [ ] `toyota vehicles list` lists account vehicles
-- [ ] `toyota vehicles use <vin>` validates against API and persists VIN
-- [ ] `toyota status` returns dashboard/location/lock/health envelope
+- [ ] `tyta vehicles list` lists account vehicles
+- [ ] `tyta vehicles use <vin>` validates against API and persists VIN
+- [ ] `tyta status` returns dashboard/location/lock/health envelope
 - [ ] VIN resolution follows the documented 4-step order, with warning on auto-select
 - [ ] Null vehicle entries from API are filtered before processing
 
 ## Task Breakdown
 - [x] Create phase plan document
 - [x] `core/vehicles.py` — `list_vehicles()`, VIN resolution (all 4 paths)
-- [x] `cli/vehicles.py` — `toyota vehicles list/use`
+- [x] `cli/vehicles.py` — `tyta vehicles list/use`
 - [x] `core/status.py` — `get_status()` (telemetry, location, lock status, health)
-- [x] `cli/status.py` — `toyota status`
+- [x] `cli/status.py` — `tyta status`
 - [x] Tests: VIN resolution order, warning on auto-select, status output shape
 - [x] All quality gates pass
 
@@ -44,4 +44,4 @@ All must be true before this phase is marked complete:
 - Spec: ../spec.md
 - Workflow: ../workflow.md
 - Branch: phase/3-vehicles-status
-- PR: https://github.com/Stopa/mytoyota-cli/pull/2
+- PR: https://github.com/Stopa/tyta-cli/pull/2

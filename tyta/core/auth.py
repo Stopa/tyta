@@ -29,7 +29,7 @@ AUTHORIZE_URL = (
     "&code_challenge_method=plain"
 )
 
-DEFAULT_AUTH_PATH = Path.home() / ".config" / "mytoyota-cli" / "auth.json"
+DEFAULT_AUTH_PATH = Path.home() / ".config" / "tyta-cli" / "auth.json"
 
 # ---------------------------------------------------------------------------
 # Custom exceptions
@@ -49,7 +49,7 @@ class NotAuthenticatedError(AuthError):
     """Raised when no token file is found."""
 
     def __init__(self) -> None:
-        super().__init__("not_authenticated", "Not authenticated. Run `toyota auth login`.")
+        super().__init__("not_authenticated", "Not authenticated. Run `tyta auth login`.")
 
 
 class TokenExpiredError(AuthError):
@@ -58,7 +58,7 @@ class TokenExpiredError(AuthError):
     def __init__(self) -> None:
         super().__init__(
             "token_expired",
-            "Token expired. Run `toyota auth login` or set TOYOTA_USERNAME/TOYOTA_PASSWORD.",
+            "Token expired. Run `tyta auth login` or set TOYOTA_USERNAME/TOYOTA_PASSWORD.",
         )
 
 

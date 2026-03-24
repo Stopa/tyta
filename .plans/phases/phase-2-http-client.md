@@ -21,11 +21,11 @@ All must be true before this phase is marked complete:
 - [x] Header generation covers Toyota (`brand="T"`) and Lexus (`brand="L"`) variants
 - [x] `get`, `post`, `put` methods all work; VIN passed via header when provided
 - [x] Tests: HMAC header value, uuid header, brand variants, per-method dispatch, error on non-2xx
-- [x] `pytest --cov=mytoyota --cov-fail-under=80` passes (95 tests, 88.41% coverage)
+- [x] `pytest --cov=tyta --cov-fail-under=80` passes (95 tests, 88.41% coverage)
 
 ## Task Breakdown
 - [x] Read `../pytoyoda/pytoyoda/api.py` and `const.py` for endpoint paths and constants
-- [x] Create `mytoyota/core/client.py` with `ToyotaClient` and `ToyotaApiError`
+- [x] Create `tyta/core/client.py` with `ToyotaClient` and `ToyotaApiError`
 - [x] Create `tests/test_client.py` with full unit test coverage
 - [x] All quality gates pass
 - [x] Open draft PR
@@ -57,4 +57,4 @@ Header spec from spec.md:
 - Spec: ../spec.md
 - Workflow: ../workflow.md
 - Branch: phase/2-http-client
-- PR: https://github.com/Stopa/mytoyota-cli/pull/1
+- PR: https://github.com/Stopa/tyta-cli/pull/1
