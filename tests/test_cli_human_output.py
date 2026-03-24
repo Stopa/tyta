@@ -264,6 +264,44 @@ class TestElectricHumanOutput:
         assert result.exit_code == 0, result.output
         assert _is_human(result), f"Expected human output, got: {result.stdout!r}"
 
+    def test_electric_refresh_12v_warning_appears_exactly_once(
+        self, valid_token_file: Path
+    ) -> None:
+        """12V battery warning must appear exactly once in combined output (not duplicated)."""
+        _refresh_return = {
+            "status": "command_queued",
+            "message": "Real-time EV status refresh requested. The vehicle may take a moment to respond.",
+        }
+        with (
+            patch(
+                "tyta.core.electric.refresh_electric_realtime_status",
+                new=AsyncMock(return_value=_refresh_return),
+            ),
+            respx.mock,
+        ):
+            self._mock_vehicles()
+            result = runner.invoke(
+                app,
+                [
+                    "--auth-file",
+                    str(valid_token_file),
+                    "electric",
+                    "refresh",
+                    "--vin",
+                    SAMPLE_VIN,
+                ],
+            )
+
+        assert result.exit_code == 0, result.output
+        # The CliRunner mixes stdout and stderr into result.output.
+        # Rich may line-wrap long text; "12V" is short and won't be split across lines.
+        # The warning panel must appear exactly once — not duplicated.
+        count = result.output.count("12V")
+        assert count == 1, (
+            f"Expected '12V' warning exactly once in combined output, found {count} times.\n"
+            f"output={result.output!r}"
+        )
+
 
 # ---------------------------------------------------------------------------
 # Climate commands
