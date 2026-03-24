@@ -28,7 +28,7 @@ This table is the single source of truth for phase progress. Agents must update 
 | 9 | Config & Formatting | complete | 8 | phases/phase-9-config-formatting.md | phase/9-config-formatting |
 | 10 | Auto-VIN on Login | complete | 8 | phases/phase-10-auto-vin.md | phase/10-auto-vin |
 | 11 | Trips Improvements | not started | 9 | phases/phase-11-trips-improvements.md | phase/11-trips-improvements |
-| 12 | Vehicle Info Subcommands | not started | 9 | phases/phase-12-vehicle-info.md | phase/12-vehicle-info |
+| 12 | Vehicle Info Subcommands | in progress | 9 | phases/phase-12-vehicle-info.md | phase/12-vehicle-info |
 | 13 | Enhanced Climate & Status | not started | 9 | phases/phase-13-climate-status.md | phase/13-climate-status |
 
 **Status values:** `not started` | `in progress` | `awaiting review` | `complete` | `blocked`
