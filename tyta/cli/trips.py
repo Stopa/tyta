@@ -1,4 +1,4 @@
-"""tyta trips subcommands: list, show, summary."""
+"""tyta trips subcommands: list, show."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from tyta.core.client import ToyotaApiError, ToyotaClient
 
 app = typer.Typer(
     name="trips",
-    help="View trip history and summaries.",
+    help="View trip history.",
     no_args_is_help=True,
 )
 
@@ -291,101 +291,4 @@ async def _trips_show(trip_id: str, vin_flag: str | None) -> None:
     _emit_and_exit(
         env.ok({"vin": vin, "trip_id": trip_id, "trip": data}, warnings=warnings),
         command="trips show",
-    )
-
-
-@app.command("summary")
-def trips_summary(
-    vin: Annotated[
-        str | None,
-        typer.Option("--vin", help="VIN of the vehicle.", show_default=False),
-    ] = None,
-    period: Annotated[
-        str,
-        typer.Option(
-            "--period",
-            help="Period to summarise: day, week, month, year.",
-        ),
-    ] = "month",
-) -> None:
-    """Show trip summary for a period (default: current month)."""
-    asyncio.run(_trips_summary(vin, period))
-
-
-async def _trips_summary(vin_flag: str | None, period: str) -> None:
-    state = _get_state()
-    debug = state.get("debug", False)
-    auth_path = core_auth.get_auth_path(state.get("auth_file"))
-    config_path = state.get("config_file")
-
-    valid_periods = {"day", "week", "month", "year"}
-    if period not in valid_periods:
-        _emit_and_exit(
-            env.error(
-                "invalid_input",
-                f"Invalid period '{period}'. Must be one of: day, week, month, year.",
-            ),
-            exit_code=1,
-        )
-        return
-
-    try:
-        token_data = await core_auth.get_valid_token(auth_path)
-    except core_auth.NotAuthenticatedError as exc:
-        _emit_and_exit(env.error(exc.code, exc.message), exit_code=1)
-        return
-    except core_auth.TokenExpiredError as exc:
-        _emit_and_exit(env.error(exc.code, exc.message), exit_code=1)
-        return
-    except json.JSONDecodeError:
-        if debug:
-            import traceback
-
-            traceback.print_exc(file=sys.stderr)
-        _emit_and_exit(env.error("invalid_config", "Token file is malformed JSON."), exit_code=1)
-        return
-
-    client = ToyotaClient(
-        access_token=token_data["access_token"],
-        uuid=token_data["uuid"],
-    )
-
-    try:
-        vin, warnings = await core_vehicles.resolve_vin(
-            client, vin_flag=vin_flag, config_path=config_path
-        )
-    except core_vehicles.NoVehiclesError as exc:
-        _emit_and_exit(env.error(exc.code, exc.message), exit_code=1)
-        return
-    except core_vehicles.VehicleNotFoundError as exc:
-        _emit_and_exit(env.error(exc.code, exc.message), exit_code=1)
-        return
-    except ToyotaApiError as exc:
-        if debug:
-            import traceback
-
-            traceback.print_exc(file=sys.stderr)
-        _emit_and_exit(env.error("api_error", f"Toyota API error: {exc.message}"), exit_code=1)
-        return
-
-    try:
-        data = await core_trips.get_summary(client, vin=vin, period=period)
-    except ToyotaApiError as exc:
-        if debug:
-            import traceback
-
-            traceback.print_exc(file=sys.stderr)
-        _emit_and_exit(env.error("api_error", f"Toyota API error: {exc.message}"), exit_code=1)
-        return
-    except Exception as exc:
-        if debug:
-            import traceback
-
-            traceback.print_exc(file=sys.stderr)
-        _emit_and_exit(env.error("unknown_error", str(exc)), exit_code=1)
-        return
-
-    _emit_and_exit(
-        env.ok({"vin": vin, "period": period, "summary": data}, warnings=warnings),
-        command="trips summary",
     )
