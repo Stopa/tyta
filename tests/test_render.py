@@ -535,9 +535,7 @@ class TestHumanModeStatus:
 
 class TestHumanModeTrips:
     def test_trips_list_empty(self):
-        envelope = env.ok(
-            {"vin": "VIN123", "trips": {"payload": {"trips": []}}, "_routes_flag": False}
-        )
+        envelope = env.ok({"vin": "VIN123", "trips": {"payload": {"trips": []}}})
         stdout, _ = _capture_render_output(envelope, "trips list")
         assert "No trips found" in stdout
 
@@ -563,7 +561,6 @@ class TestHumanModeTrips:
                         ]
                     }
                 },
-                "_routes_flag": False,
             }
         )
         stdout, _ = _capture_render_output(envelope, "trips list")
@@ -593,13 +590,13 @@ class TestHumanModeTrips:
                         ]
                     }
                 },
-                "_routes_flag": False,
             }
         )
         stdout, _ = _capture_render_output(envelope, "trips list", config={"date_format": "iso"})
         assert "2026-03-24" in stdout
 
     def test_trips_list_routes_note(self):
+        """When trips include route waypoints, the --json hint line is shown."""
         envelope = env.ok(
             {
                 "vin": "VIN123",
@@ -607,6 +604,7 @@ class TestHumanModeTrips:
                     "payload": {
                         "trips": [
                             {
+                                "id": "trip-uuid-1",
                                 "summary": {
                                     "startTs": "2026-03-24T07:39:09Z",
                                     "duration": 600,
@@ -617,15 +615,284 @@ class TestHumanModeTrips:
                                     "endLon": 24.1,
                                 },
                                 "scores": {"global": 80},
+                                "route": [
+                                    {
+                                        "lat": 59.0,
+                                        "lon": 24.0,
+                                        "isEv": True,
+                                        "highway": False,
+                                        "overspeed": False,
+                                    },
+                                ],
                             }
                         ]
                     }
                 },
-                "_routes_flag": True,
             }
         )
         stdout, _ = _capture_render_output(envelope, "trips list")
         assert "--json" in stdout
+
+    def test_trips_list_route_column_shown_when_routes_present(self):
+        """When route waypoints are present, a Route column is added to the table."""
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "trips": {
+                    "payload": {
+                        "trips": [
+                            {
+                                "id": "trip-uuid-2",
+                                "summary": {
+                                    "startTs": "2026-03-24T08:00:00Z",
+                                    "duration": 300,
+                                    "length": 3000,
+                                    "startLat": 59.0,
+                                    "startLon": 24.0,
+                                    "endLat": 59.05,
+                                    "endLon": 24.05,
+                                },
+                                "scores": {"global": 90},
+                                "route": [
+                                    {
+                                        "lat": 59.0,
+                                        "lon": 24.0,
+                                        "isEv": False,
+                                        "highway": True,
+                                        "overspeed": False,
+                                    },
+                                    {
+                                        "lat": 59.02,
+                                        "lon": 24.02,
+                                        "isEv": False,
+                                        "highway": True,
+                                        "overspeed": True,
+                                    },
+                                ],
+                            }
+                        ]
+                    }
+                },
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "trips list")
+        assert "Route" in stdout
+        # Route summary includes EV/HW/OS percentages
+        assert "HW" in stdout
+
+    def test_trips_list_no_route_column_without_routes(self):
+        """When no route waypoints are present, no Route column is shown."""
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "trips": {
+                    "payload": {
+                        "trips": [
+                            {
+                                "id": "trip-uuid-3",
+                                "summary": {
+                                    "startTs": "2026-03-24T09:00:00Z",
+                                    "duration": 120,
+                                    "length": 1000,
+                                    "startLat": 59.0,
+                                    "startLon": 24.0,
+                                    "endLat": 59.01,
+                                    "endLon": 24.01,
+                                },
+                                "scores": {"global": 70},
+                            }
+                        ]
+                    }
+                },
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "trips list")
+        assert "Route" not in stdout
+        assert "--json" not in stdout
+
+    def test_trips_show_renders_summary(self):
+        """_render_trips_show displays summary fields."""
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "trip_id": "trip-uuid-1",
+                "trip": {
+                    "payload": {
+                        "summary": {
+                            "startTs": "2026-03-24T07:39:09Z",
+                            "endTs": "2026-03-24T08:05:00Z",
+                            "duration": 1551,
+                            "length": 8200,
+                            "maxSpeed": 90,
+                            "averageSpeed": 55,
+                            "countries": ["EE"],
+                            "nightTrip": False,
+                            "fuelConsumption": 5.4,
+                            "lengthHighway": 4100,
+                            "lengthOverspeed": 0,
+                        },
+                        "scores": {"global": 78, "acceleration": 80, "braking": 76, "advice": 85},
+                        "hdc": None,
+                        "behaviours": [],
+                        "route": [],
+                    }
+                },
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "trips show")
+        assert "Trip Summary" in stdout
+        assert "90" in stdout  # maxSpeed
+        assert "EE" in stdout  # country
+
+    def test_trips_show_renders_scores(self):
+        """_render_trips_show displays scores panel."""
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "trip_id": "trip-uuid-1",
+                "trip": {
+                    "payload": {
+                        "summary": {
+                            "startTs": "2026-03-24T07:39:09Z",
+                            "endTs": "2026-03-24T08:05:00Z",
+                            "duration": 1551,
+                            "length": 8200,
+                        },
+                        "scores": {"global": 78, "acceleration": 80, "braking": 76, "advice": 85},
+                        "hdc": None,
+                        "behaviours": [],
+                        "route": [],
+                    }
+                },
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "trips show")
+        assert "Scores" in stdout
+        assert "78" in stdout  # global score
+
+    def test_trips_show_renders_hdc(self):
+        """_render_trips_show displays HDC panel when HDC data is present."""
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "trip_id": "trip-uuid-1",
+                "trip": {
+                    "payload": {
+                        "summary": {
+                            "startTs": "2026-03-24T07:39:09Z",
+                            "endTs": "2026-03-24T08:05:00Z",
+                            "duration": 1551,
+                            "length": 8200,
+                        },
+                        "scores": {},
+                        "hdc": {
+                            "evTime": 600,
+                            "evDistance": 3000,
+                            "chargeTime": 0,
+                            "chargeDist": 0,
+                            "ecoTime": 900,
+                            "ecoDist": 4000,
+                            "powerTime": 51,
+                            "powerDist": 1200,
+                        },
+                        "behaviours": [],
+                        "route": [],
+                    }
+                },
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "trips show")
+        assert "HDC" in stdout
+
+    def test_trips_show_renders_route_breakdown(self):
+        """_render_trips_show displays route breakdown when waypoints are present."""
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "trip_id": "trip-uuid-1",
+                "trip": {
+                    "payload": {
+                        "summary": {
+                            "startTs": "2026-03-24T07:39:09Z",
+                            "endTs": "2026-03-24T08:05:00Z",
+                            "duration": 1551,
+                            "length": 8200,
+                        },
+                        "scores": {},
+                        "hdc": None,
+                        "behaviours": [],
+                        "route": [
+                            {
+                                "lat": 59.0,
+                                "lon": 24.0,
+                                "isEv": True,
+                                "highway": False,
+                                "overspeed": False,
+                            },
+                            {
+                                "lat": 59.01,
+                                "lon": 24.01,
+                                "isEv": True,
+                                "highway": True,
+                                "overspeed": False,
+                            },
+                            {
+                                "lat": 59.02,
+                                "lon": 24.02,
+                                "isEv": False,
+                                "highway": True,
+                                "overspeed": True,
+                            },
+                            {
+                                "lat": 59.03,
+                                "lon": 24.03,
+                                "isEv": False,
+                                "highway": False,
+                                "overspeed": False,
+                            },
+                        ],
+                    }
+                },
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "trips show")
+        assert "Route Breakdown" in stdout
+        assert "Total Waypoints" in stdout
+        assert "4" in stdout  # total waypoints
+
+    def test_trips_show_renders_behaviours(self):
+        """_render_trips_show displays behaviours table when present."""
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "trip_id": "trip-uuid-1",
+                "trip": {
+                    "payload": {
+                        "summary": {
+                            "startTs": "2026-03-24T07:39:09Z",
+                            "endTs": "2026-03-24T08:05:00Z",
+                            "duration": 1551,
+                            "length": 8200,
+                        },
+                        "scores": {},
+                        "hdc": None,
+                        "behaviours": [
+                            {
+                                "ts": "2026-03-24T07:45:00Z",
+                                "type": "harsh_braking",
+                                "coachingMsgParams": [
+                                    {"name": "speed", "value": 85, "unit": "km/h"}
+                                ],
+                            }
+                        ],
+                        "route": [],
+                    }
+                },
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "trips show")
+        assert "Behaviours" in stdout
+        assert "harsh_braking" in stdout
 
     def test_trips_summary_shows_period(self):
         envelope = env.ok(
@@ -713,7 +980,6 @@ class TestConfigAwareFormatting:
                         ]
                     }
                 },
-                "_routes_flag": False,
             }
         )
         stdout, _ = _capture_render_output(envelope, "trips list", config={"distance_unit": "mi"})
@@ -741,7 +1007,6 @@ class TestConfigAwareFormatting:
                         ]
                     }
                 },
-                "_routes_flag": False,
             }
         )
         stdout, _ = _capture_render_output(envelope, "trips list", config={"distance_unit": "km"})

@@ -201,7 +201,6 @@ async def _trips_list(
             {
                 "vin": vin,
                 "trips": data,
-                "_routes_flag": routes,
                 "limit": limit,
                 "page": page,
                 "total": total,

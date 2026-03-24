@@ -701,7 +701,7 @@ def _route_summary(route: list) -> str:
 def _render_trips_list(data: dict, cfg: dict) -> None:
     raw = data.get("trips") or {}
     trip_list = raw.get("payload", {}).get("trips", []) if isinstance(raw, dict) else []
-    routes_flag = data.get("_routes_flag", False)
+    routes_flag = any(trip.get("route") for trip in trip_list)
     date_fmt = _get_date_format(cfg)
     dist_unit = _get_distance_unit(cfg)
     limit = data.get("limit", 10)
