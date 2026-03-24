@@ -141,16 +141,9 @@ state unchanged.
 
 ```bash
 tyta trips list [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--routes] [--vin VIN]
-tyta trips summary [--period day|week|month|year] [--vin VIN]
 ```
 
 `trips list` defaults to the last 30 days. `--routes` includes per-trip route geometry.
-
-`trips summary` defaults to the current month. Other periods:
-- `day` — today only
-- `week` — Monday through Sunday of the current week
-- `month` — first to last day of the current month
-- `year` — 1 January to 31 December of the current year
 
 ### Remote
 
