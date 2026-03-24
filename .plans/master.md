@@ -27,7 +27,7 @@ This table is the single source of truth for phase progress. Agents must update 
 | 8 | Human-Readable Output | complete | 7 | phases/phase-8-human-output.md | phase/8-human-output |
 | 9 | Config & Formatting | complete | 8 | phases/phase-9-config-formatting.md | phase/9-config-formatting |
 | 10 | Auto-VIN on Login | complete | 8 | phases/phase-10-auto-vin.md | phase/10-auto-vin |
-| 11 | Trips Improvements | awaiting review | 9 | phases/phase-11-trips-improvements.md | phase/11-trips-improvements |
+| 11 | Trips Improvements | complete | 9 | phases/phase-11-trips-improvements.md | phase/11-trips-improvements |
 | 12 | Vehicle Info Subcommands | complete | 9 | phases/phase-12-vehicle-info.md | phase/12-vehicle-info |
 | 13 | Enhanced Climate & Status | complete | 9 | phases/phase-13-climate-status.md | phase/13-climate-status |
 | 14 | Remove trips summary | not started | 11 | phases/phase-14-remove-trips-summary.md | phase/14-remove-trips-summary |
