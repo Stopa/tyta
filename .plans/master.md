@@ -23,7 +23,7 @@ This table is the single source of truth for phase progress. Agents must update 
 | 4 | Electric & Climate | complete | 3 | phases/phase-4-electric-climate.md | phase/4-electric-climate |
 | 5 | Trips & Remote Commands | complete | 3 | phases/phase-5-trips-remote.md | phase/5-trips-remote |
 | 6 | Polish | complete | 3, 4, 5 | phases/phase-6-polish.md | phase/6-polish |
-| 7 | CI/CD & Publishing | awaiting review | 6 | phases/phase-7-cicd-publishing.md | phase/7-cicd-publishing |
+| 7 | CI/CD & Publishing | complete | 6 | phases/phase-7-cicd-publishing.md | phase/7-cicd-publishing |
 
 **Status values:** `not started` | `in progress` | `awaiting review` | `complete` | `blocked`
 
