@@ -533,6 +533,7 @@ tyta climate off
 tyta trips list [--from DATE] [--to DATE] [--routes]       # default: last 30 days; DATE format: YYYY-MM-DD
                                                               # --routes: include per-trip route geometry in response
 
+tyta remote             # Show remote status (GET /v1/global/remote/status) — default when no subcommand given
 tyta remote lock
 tyta remote unlock
 tyta remote horn
@@ -541,6 +542,10 @@ tyta remote headlights off  #   `headlights` is a nested app with `on` and `off`
 tyta remote hazard on       #   not a single command with a positional argument
 tyta remote hazard off
 tyta remote find            # Flash lights + sound horn to locate the vehicle; returns command_queued envelope
+
+tyta telemetry              # Raw telemetry payload (GET /v3/telemetry): fuel, odometer, battery
+tyta location               # Raw location payload (GET /v1/location): GPS coordinates, timestamp
+tyta health                 # Raw health payload (GET /v1/vehiclehealth/status): warning lights, alerts
 ```
 
 ---
@@ -660,6 +665,54 @@ tyta remote find            # Flash lights + sound horn to locate the vehicle; r
 **Acceptance criteria:**
 - [ ] CI passes on a test PR
 - [ ] `publish.yml` structure is correct for Trusted Publishing
+- [ ] All 4 quality gates pass
+
+---
+
+### Phase 15 — Individual Status Endpoints
+
+**Work items:**
+- [ ] `core/status.py` — extract `get_telemetry()`, `get_location()`, `get_remote_status()`, `get_health()` from `get_status()`; `get_status()` delegates to these
+- [ ] `cli/status.py` — add `tyta telemetry` and `tyta health` commands
+- [ ] `cli/location.py` (new) — `tyta location` command
+- [ ] `cli/remote.py` — add default callback so `tyta remote` (no subcommand) shows remote status via `get_remote_status()`
+- [ ] `cli/render.py` — add renderers for `telemetry`, `location`, `remote` (no subcommand), `health`
+- [ ] `cli/main.py` — register `location` app
+- [ ] Tests for all new commands; README updated
+
+**Acceptance criteria:**
+- [ ] `tyta telemetry`, `tyta location`, `tyta health`, `tyta remote` (no subcommand) all return valid envelopes with raw API payload
+- [ ] `tyta status` still works and returns the same combined envelope
+- [ ] All 4 quality gates pass
+
+### Phase 16 — Shell Completions
+
+**Work items:**
+- [ ] Ensure `add_completion=True` (Typer default) is not overridden in `cli/main.py`
+- [ ] Verify `tyta --install-completion` and `tyta --show-completion` work
+- [ ] README: "Shell Completions" section with install commands for bash, zsh, fish
+
+**Acceptance criteria:**
+- [ ] Tab completion works for commands, subcommands, and flags
+- [ ] README documents completion installation
+- [ ] All 4 quality gates pass
+
+### Phase 17 — MCP Server
+
+**Work items:**
+- [ ] Add `mcp` SDK to `pyproject.toml` dependencies
+- [ ] `tyta/mcp/server.py` — MCP server with all tools registered
+- [ ] `tyta/mcp/tools.py` — thin wrappers around `core/` functions
+- [ ] Entry point: `tyta mcp serve` subcommand or `tyta-mcp` script
+- [ ] Write-operation tools (`lock`, `unlock`, `horn`, `find`) require `confirm: true` parameter
+- [ ] `tests/test_mcp.py`
+- [ ] README: MCP server section with Claude Desktop config snippet
+
+**Acceptance criteria:**
+- [ ] All read and write tools registered and callable
+- [ ] Write tools blocked without `confirm: true`
+- [ ] VIN resolution works in MCP context
+- [ ] Auth loaded from standard token file path
 - [ ] All 4 quality gates pass
 
 ---
