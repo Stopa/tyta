@@ -95,10 +95,14 @@ tyta vehicles use <VIN>       # Set the default VIN (validates against API)
 ### Status
 
 ```bash
-tyta status [--vin VIN]
+tyta status [--vin VIN]        # Combined: telemetry + location + lock + health
+tyta telemetry [--vin VIN]     # Raw telemetry: fuel, odometer, battery
+tyta location [--vin VIN]      # Raw GPS location: coordinates and timestamp
+tyta health [--vin VIN]        # Raw vehicle health: warning lights and alerts
 ```
 
-Returns dashboard (odometer, fuel level), location, lock status, and vehicle health.
+`tyta status` returns a combined envelope with all four data sources. Use the individual
+commands for targeted queries.
 
 ### Electric
 
@@ -147,10 +151,8 @@ tyta trips list [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--routes] [--vin VIN]
 
 ### Remote
 
-All remote commands are fire-and-forget. The API acknowledges immediately; vehicle execution is
-asynchronous.
-
 ```bash
+tyta remote [--vin VIN]               # Show remote/lock status (no subcommand)
 tyta remote lock [--vin VIN]
 tyta remote unlock [--vin VIN]
 tyta remote horn [--vin VIN]
@@ -160,6 +162,10 @@ tyta remote headlights off [--vin VIN]
 tyta remote hazard on [--vin VIN]
 tyta remote hazard off [--vin VIN]
 ```
+
+`tyta remote` with no subcommand shows the current remote/lock status. Action commands
+(`lock`, `unlock`, `horn`, etc.) are fire-and-forget: the API acknowledges immediately;
+vehicle execution is asynchronous.
 
 ## Configuration
 
