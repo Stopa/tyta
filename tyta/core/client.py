@@ -105,7 +105,7 @@ class ToyotaClient:
             "API_KEY": API_KEY,
             "x-guid": self._uuid,
             "guid": self._uuid,
-            "x-client-ref": _hmac_sha256(self._uuid, CLIENT_VERSION),
+            "x-client-ref": _hmac_sha256(CLIENT_VERSION, self._uuid),
             "x-correlationid": str(uuid4()),
             "x-appversion": CLIENT_VERSION,
             "x-channel": "ONEAPP",
