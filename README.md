@@ -168,6 +168,25 @@ tyta remote hazard on [--vin VIN]
 tyta remote hazard off [--vin VIN]
 ```
 
+## Configuration
+
+tyta-cli reads a JSON config file (default: `~/.config/tyta-cli/config.json`) for persistent settings. Use `tyta config` to manage them:
+
+```bash
+tyta config show                        # Print all config keys and their current values
+tyta config set date_format iso         # iso | human (default: human)
+tyta config set distance_unit mi        # km | mi (default: km)
+tyta config set default_vin <VIN>       # Set default VIN (also set by `tyta vehicles use`)
+```
+
+| Key | Accepted values | Default | Effect |
+|---|---|---|---|
+| `date_format` | `human`, `iso` | `human` | `human` → "24 Mar 2026, 08:04 UTC"; `iso` → pass-through |
+| `distance_unit` | `km`, `mi` | `km` | Unit for distance values in trip output |
+| `default_vin` | any string | (none) | Default VIN used when `--vin` flag is not provided |
+
+Use `--config-file PATH` (or `TOYOTA_CONFIG_FILE` env var) to point to a custom config file.
+
 ## VIN Resolution
 
 For all per-vehicle commands, the VIN is resolved in this order:

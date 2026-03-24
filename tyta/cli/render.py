@@ -5,7 +5,7 @@ Two Console instances:
 - _err_console: stderr (warnings, errors in human mode)
 
 Entry points:
-- render_output(envelope, json_mode, command): dispatch to per-command renderer or JSON path
+- render_output(envelope, json_mode, command, config): dispatch to per-command renderer or JSON path
 - render_error(envelope, json_mode): human → red Panel to stderr; JSON → JSON to stdout
 """
 
@@ -18,6 +18,13 @@ from typing import Any
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
+
+from tyta.core.config import (
+    DEFAULT_DATE_FORMAT,
+    DEFAULT_DISTANCE_UNIT,
+    convert_distance,
+    format_ts,
+)
 
 _console = Console()
 _err_console = Console(stderr=True)
@@ -32,21 +39,42 @@ def _val(v: Any) -> str:  # noqa: ANN401
     return str(v)
 
 
+def _get_date_format(cfg: dict) -> str:
+    return cfg.get("date_format", DEFAULT_DATE_FORMAT)
+
+
+def _get_distance_unit(cfg: dict) -> str:
+    return cfg.get("distance_unit", DEFAULT_DISTANCE_UNIT)
+
+
 # ---------------------------------------------------------------------------
 # Public API
 # ---------------------------------------------------------------------------
 
 
-def render_output(envelope: dict, json_mode: bool, command: str) -> None:
+def render_output(
+    envelope: dict,
+    json_mode: bool,
+    command: str,
+    config: dict | None = None,
+) -> None:
     """Render the success envelope.
 
     In JSON mode: write indented JSON to stdout.
     In human mode: dispatch to per-command renderer; warnings → stderr.
+
+    Args:
+        envelope: Success envelope dict.
+        json_mode: If True, output raw JSON to stdout.
+        command: Command name used to look up the renderer.
+        config: Config dict for formatting preferences (date_format, distance_unit).
+
     """
     if json_mode:
         print(json.dumps(envelope, indent=2))
         return
 
+    cfg = config or {}
     data = envelope.get("data", {})
     warnings = envelope.get("warnings", [])
 
@@ -55,7 +83,7 @@ def render_output(envelope: dict, json_mode: bool, command: str) -> None:
         _err_console.print(f"[yellow]Warning:[/yellow] {w}")
 
     # Dispatch to per-command renderer
-    _dispatch(command, data)
+    _dispatch(command, data, cfg)
 
 
 def _extract_api_message(raw_message: str) -> str:
@@ -112,12 +140,12 @@ def render_error(envelope: dict, json_mode: bool) -> None:
 _RENDERERS: dict[str, Any] = {}
 
 
-def _dispatch(command: str, data: dict) -> None:
+def _dispatch(command: str, data: dict, cfg: dict) -> None:
     renderer = _RENDERERS.get(command, _render_fallback)
-    renderer(data)
+    renderer(data, cfg)
 
 
-def _render_fallback(data: dict) -> None:
+def _render_fallback(data: dict, cfg: dict) -> None:  # noqa: ARG001
     """Fallback: just print a generic panel with the JSON data."""
     _console.print(Panel(json.dumps(data, indent=2), title="Result"))
 
@@ -127,9 +155,10 @@ def _render_fallback(data: dict) -> None:
 # ---------------------------------------------------------------------------
 
 
-def _render_auth_login(data: dict) -> None:
+def _render_auth_login(data: dict, cfg: dict) -> None:
     username = _val(data.get("username"))
-    expires_at = _val(data.get("expires_at"))
+    raw_expires = data.get("expires_at")
+    expires_at = format_ts(raw_expires, _get_date_format(cfg)) if raw_expires else _EM_DASH
     _console.print(
         Panel(
             f"Logged in as [bold]{username}[/bold]\nToken expires: {expires_at}",
@@ -142,7 +171,7 @@ def _render_auth_login(data: dict) -> None:
 _RENDERERS["auth login"] = _render_auth_login
 
 
-def _render_auth_logout(data: dict) -> None:
+def _render_auth_logout(data: dict, cfg: dict) -> None:  # noqa: ARG001
     message = data.get("message", "Logged out.")
     _console.print(Panel(message, title="Auth", border_style="blue"))
 
@@ -150,7 +179,7 @@ def _render_auth_logout(data: dict) -> None:
 _RENDERERS["auth logout"] = _render_auth_logout
 
 
-def _render_auth_status(data: dict) -> None:
+def _render_auth_status(data: dict, cfg: dict) -> None:
     table = Table(show_header=False, box=None, padding=(0, 1))
     table.add_column("Key", style="bold")
     table.add_column("Value")
@@ -160,7 +189,9 @@ def _render_auth_status(data: dict) -> None:
         "[green]Authenticated[/green]" if authenticated else "[red]Not authenticated[/red]",
     )
     table.add_row("Username", _val(data.get("username")))
-    table.add_row("Expires at", _val(data.get("expires_at")))
+    raw_expires = data.get("expires_at")
+    expires_str = format_ts(raw_expires, _get_date_format(cfg)) if raw_expires else _EM_DASH
+    table.add_row("Expires at", expires_str)
     expired = data.get("expired")
     if expired is None:
         exp_str = _EM_DASH
@@ -175,7 +206,7 @@ def _render_auth_status(data: dict) -> None:
 _RENDERERS["auth status"] = _render_auth_status
 
 
-def _render_vehicles_list(data: dict) -> None:
+def _render_vehicles_list(data: dict, cfg: dict) -> None:  # noqa: ARG001
     vehicles = data.get("vehicles", [])
     if not vehicles:
         _console.print(Panel("No vehicles linked to this account.", title="Vehicles"))
@@ -208,7 +239,7 @@ def _render_vehicles_list(data: dict) -> None:
 _RENDERERS["vehicles list"] = _render_vehicles_list
 
 
-def _render_vehicles_use(data: dict) -> None:
+def _render_vehicles_use(data: dict, cfg: dict) -> None:  # noqa: ARG001
     vin = data.get("message", "")
     _console.print(Panel(vin, title="[green]Default Vehicle Set[/green]", border_style="green"))
 
@@ -226,8 +257,10 @@ def _fmt_quantity(q: dict | None) -> str:
     return f"{value} {unit}".strip()
 
 
-def _render_status(data: dict) -> None:
+def _render_status(data: dict, cfg: dict) -> None:
     """Render four stacked panels: Telemetry, Location, Lock Status, Health."""
+    date_fmt = _get_date_format(cfg)
+
     # Telemetry
     telemetry = data.get("telemetry")
     if telemetry is None:
@@ -245,7 +278,8 @@ def _render_status(data: dict) -> None:
         )
         t.add_row("Odometer", _fmt_quantity(telemetry.get("odometer")))
         t.add_row("Range Remaining", _fmt_quantity(telemetry.get("distanceToEmpty")))
-        t.add_row("Last Updated", _val(telemetry.get("timestamp")))
+        raw_ts = telemetry.get("timestamp")
+        t.add_row("Last Updated", format_ts(raw_ts, date_fmt) if raw_ts else _EM_DASH)
         _console.print(Panel(t, title="Telemetry", border_style="blue"))
 
     # Location
@@ -260,7 +294,8 @@ def _render_status(data: dict) -> None:
         t.add_row("Latitude", _val(vehicle_loc.get("latitude")))
         t.add_row("Longitude", _val(vehicle_loc.get("longitude")))
         t.add_row("Display Name", _val(vehicle_loc.get("displayName")))
-        t.add_row("Last Updated", _val(vehicle_loc.get("locationAcquisitionDatetime")))
+        raw_loc_ts = vehicle_loc.get("locationAcquisitionDatetime")
+        t.add_row("Last Updated", format_ts(raw_loc_ts, date_fmt) if raw_loc_ts else _EM_DASH)
         _console.print(Panel(t, title="Location", border_style="blue"))
 
     # Lock Status — from remote_status.vehicleStatus
@@ -302,7 +337,8 @@ def _render_status(data: dict) -> None:
 _RENDERERS["status"] = _render_status
 
 
-def _render_electric_status(data: dict) -> None:
+def _render_electric_status(data: dict, cfg: dict) -> None:
+    date_fmt = _get_date_format(cfg)
     es = data.get("electric_status") or {}
     t = Table(show_header=False, box=None, padding=(0, 1))
     t.add_column("Key", style="bold")
@@ -311,14 +347,15 @@ def _render_electric_status(data: dict) -> None:
     t.add_row("Charging State", _val(es.get("charging_status")))
     t.add_row("Range", _val(es.get("ev_range")))
     t.add_row("Completion Time", _val(es.get("charge_completion_time")))
-    t.add_row("Last Updated", _val(es.get("last_updated")))
+    raw_ts = es.get("last_updated")
+    t.add_row("Last Updated", format_ts(raw_ts, date_fmt) if raw_ts else _EM_DASH)
     _console.print(Panel(t, title="Electric Status", border_style="blue"))
 
 
 _RENDERERS["electric status"] = _render_electric_status
 
 
-def _render_electric_refresh(data: dict) -> None:
+def _render_electric_refresh(data: dict, cfg: dict) -> None:  # noqa: ARG001
     # Main success panel to stdout
     _console.print(
         Panel(
@@ -340,7 +377,7 @@ def _render_electric_refresh(data: dict) -> None:
 _RENDERERS["electric refresh"] = _render_electric_refresh
 
 
-def _render_electric_charge_now(data: dict) -> None:
+def _render_electric_charge_now(data: dict, cfg: dict) -> None:  # noqa: ARG001
     _console.print(
         Panel(
             "Charge now command sent.",
@@ -353,7 +390,7 @@ def _render_electric_charge_now(data: dict) -> None:
 _RENDERERS["electric charge-now"] = _render_electric_charge_now
 
 
-def _render_electric_schedule(data: dict) -> None:
+def _render_electric_schedule(data: dict, cfg: dict) -> None:  # noqa: ARG001
     t = Table(show_header=False, box=None, padding=(0, 1))
     t.add_column("Key", style="bold")
     t.add_column("Value")
@@ -368,7 +405,7 @@ _RENDERERS["electric reserve-charge"] = _render_electric_schedule
 _RENDERERS["electric set-charging-time"] = _render_electric_schedule
 
 
-def _render_climate_status(data: dict) -> None:
+def _render_climate_status(data: dict, cfg: dict) -> None:  # noqa: ARG001
     cs = data.get("climate_status") or {}
     status_code = cs.get("status")
     running_str = "Yes" if status_code else ("No" if status_code is not None else _EM_DASH)
@@ -383,7 +420,7 @@ def _render_climate_status(data: dict) -> None:
 _RENDERERS["climate status"] = _render_climate_status
 
 
-def _render_climate_settings(data: dict) -> None:
+def _render_climate_settings(data: dict, cfg: dict) -> None:  # noqa: ARG001
     cs = data.get("climate_settings") or {}
     settings_on = cs.get("settingsOn")
     on_str = "Yes" if settings_on else ("No" if settings_on is not None else _EM_DASH)
@@ -407,7 +444,7 @@ def _render_climate_settings(data: dict) -> None:
 _RENDERERS["climate settings"] = _render_climate_settings
 
 
-def _render_climate_set(data: dict) -> None:
+def _render_climate_set(data: dict, cfg: dict) -> None:  # noqa: ARG001
     _console.print(
         Panel(
             "Climate settings updated.",
@@ -420,7 +457,7 @@ def _render_climate_set(data: dict) -> None:
 _RENDERERS["climate set"] = _render_climate_set
 
 
-def _render_climate_on(data: dict) -> None:
+def _render_climate_on(data: dict, cfg: dict) -> None:  # noqa: ARG001
     _console.print(
         Panel(
             "Climate control started.",
@@ -433,7 +470,7 @@ def _render_climate_on(data: dict) -> None:
 _RENDERERS["climate on"] = _render_climate_on
 
 
-def _render_climate_off(data: dict) -> None:
+def _render_climate_off(data: dict, cfg: dict) -> None:  # noqa: ARG001
     _console.print(
         Panel(
             "Climate control stopped.",
@@ -454,10 +491,13 @@ def _fmt_duration(seconds: int | None) -> str:
     return f"{h}h {m}m" if h else f"{m}m"
 
 
-def _fmt_distance(meters: int | None) -> str:
+def _fmt_distance(meters: int | float | None, distance_unit: str = DEFAULT_DISTANCE_UNIT) -> str:
     if meters is None:
         return _EM_DASH
-    return f"{meters / 1000:.1f} km"
+    value, unit = convert_distance(meters, distance_unit)
+    if value is None:
+        return _EM_DASH
+    return f"{value:.1f} {unit}"
 
 
 def _fmt_latlon(lat: float | None, lon: float | None) -> str:
@@ -466,17 +506,19 @@ def _fmt_latlon(lat: float | None, lon: float | None) -> str:
     return f"{lat:.4f}, {lon:.4f}"
 
 
-def _render_trips_list(data: dict) -> None:
+def _render_trips_list(data: dict, cfg: dict) -> None:
     raw = data.get("trips") or {}
     trip_list = raw.get("payload", {}).get("trips", []) if isinstance(raw, dict) else []
     routes_flag = data.get("_routes_flag", False)
+    date_fmt = _get_date_format(cfg)
+    dist_unit = _get_distance_unit(cfg)
 
     if not trip_list:
         _console.print(Panel("No trips found for the selected period.", title="Trips"))
         return
 
     table = Table(title="Trips", show_header=True, header_style="bold")
-    table.add_column("Date (UTC)")
+    table.add_column("Date")
     table.add_column("Duration")
     table.add_column("Distance")
     table.add_column("Start (lat, lon)")
@@ -486,10 +528,11 @@ def _render_trips_list(data: dict) -> None:
     for trip in trip_list:
         s = trip.get("summary") or {}
         scores = trip.get("scores") or {}
+        start_ts = s.get("startTs")
         table.add_row(
-            _val(s.get("startTs", "").replace("T", " ").replace("Z", "") or None),
+            format_ts(start_ts, date_fmt) if start_ts else _EM_DASH,
             _fmt_duration(s.get("duration")),
-            _fmt_distance(s.get("length")),
+            _fmt_distance(s.get("length"), dist_unit),
             _fmt_latlon(s.get("startLat"), s.get("startLon")),
             _fmt_latlon(s.get("endLat"), s.get("endLon")),
             _val(scores.get("global")),
@@ -503,11 +546,12 @@ def _render_trips_list(data: dict) -> None:
 _RENDERERS["trips list"] = _render_trips_list
 
 
-def _render_trips_summary(data: dict) -> None:
+def _render_trips_summary(data: dict, cfg: dict) -> None:
     period = data.get("period", "")
     raw = data.get("summary") or {}
     payload = raw.get("payload") or {}
     trips = payload.get("trips") or []
+    dist_unit = _get_distance_unit(cfg)
 
     total_distance = sum(trip.get("summary", {}).get("length", 0) for trip in trips)
     total_duration = sum(trip.get("summary", {}).get("duration", 0) for trip in trips)
@@ -524,7 +568,7 @@ def _render_trips_summary(data: dict) -> None:
     t.add_row("From", _val(payload.get("from")))
     t.add_row("To", _val(payload.get("to")))
     t.add_row("Total Trips", str(len(trips)) if trips else _EM_DASH)
-    t.add_row("Total Distance", _fmt_distance(total_distance) if trips else _EM_DASH)
+    t.add_row("Total Distance", _fmt_distance(total_distance, dist_unit) if trips else _EM_DASH)
     t.add_row("Total Duration", _fmt_duration(total_duration) if trips else _EM_DASH)
     t.add_row("Avg Score", _val(avg_score))
     _console.print(Panel(t, title=f"Trip Summary \u2014 {period}", border_style="blue"))
@@ -533,7 +577,7 @@ def _render_trips_summary(data: dict) -> None:
 _RENDERERS["trips summary"] = _render_trips_summary
 
 
-def _render_remote(data: dict) -> None:
+def _render_remote(data: dict, cfg: dict) -> None:  # noqa: ARG001
     message = data.get("message", "Command sent.")
     _console.print(
         Panel(
@@ -552,6 +596,44 @@ _RENDERERS["remote headlights on"] = _render_remote
 _RENDERERS["remote headlights off"] = _render_remote
 _RENDERERS["remote hazard on"] = _render_remote
 _RENDERERS["remote hazard off"] = _render_remote
+
+
+def _render_config_show(data: dict, cfg: dict) -> None:  # noqa: ARG001
+    config = data.get("config") or {}
+    table = Table(show_header=True, header_style="bold")
+    table.add_column("Key")
+    table.add_column("Value")
+    table.add_column("Default")
+    rows = [
+        (
+            "default_vin",
+            str(config.get("default_vin")) if config.get("default_vin") else _EM_DASH,
+            "(none)",
+        ),
+        ("date_format", str(config.get("date_format", "human")), "human"),
+        ("distance_unit", str(config.get("distance_unit", "km")), "km"),
+    ]
+    for key, value, default in rows:
+        table.add_row(key, value, default)
+    _console.print(Panel(table, title="Config", border_style="blue"))
+
+
+_RENDERERS["config show"] = _render_config_show
+
+
+def _render_config_set(data: dict, cfg: dict) -> None:  # noqa: ARG001
+    key = data.get("key", "")
+    value = data.get("value", "")
+    _console.print(
+        Panel(
+            f"[bold]{key}[/bold] = {value}",
+            title="[green]Config Updated[/green]",
+            border_style="green",
+        )
+    )
+
+
+_RENDERERS["config set"] = _render_config_set
 
 
 # Expose console instances for use in tests

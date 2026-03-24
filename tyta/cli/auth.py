@@ -13,6 +13,7 @@ from loguru import logger
 
 from tyta.cli import render
 from tyta.core import auth as core_auth
+from tyta.core import config as core_config
 from tyta.core import envelope as env
 
 app = typer.Typer(
@@ -40,13 +41,21 @@ def _is_json_mode() -> bool:
     return _get_state().get("json", False)
 
 
+def _load_config() -> dict:
+    config_path = core_config.get_config_path(_get_state().get("config_file"))
+    try:
+        return core_config.load_config(config_path)
+    except Exception:  # noqa: BLE001
+        return {}
+
+
 def _emit_and_exit(data: dict, exit_code: int = 0, command: str = "") -> None:
     """Render envelope (human or JSON) and exit."""
     json_mode = _is_json_mode()
     if exit_code != 0:
         render.render_error(data, json_mode)
     else:
-        render.render_output(data, json_mode, command)
+        render.render_output(data, json_mode, command, config=_load_config())
     sys.exit(exit_code)
 
 

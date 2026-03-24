@@ -20,7 +20,9 @@ def _make_stderr_console() -> Console:
     return Console(file=io.StringIO(), stderr=True, highlight=False, markup=True)
 
 
-def _capture_render_output(envelope: dict, command: str) -> tuple[str, str]:
+def _capture_render_output(
+    envelope: dict, command: str, config: dict | None = None
+) -> tuple[str, str]:
     """Call render_output in human mode, capturing stdout and stderr."""
     stdout_buf = io.StringIO()
     stderr_buf = io.StringIO()
@@ -29,7 +31,7 @@ def _capture_render_output(envelope: dict, command: str) -> tuple[str, str]:
     _render_module._console = Console(file=stdout_buf, highlight=False, markup=True, width=200)
     _render_module._err_console = Console(file=stderr_buf, highlight=False, markup=True, width=200)
     try:
-        _render_module.render_output(envelope, json_mode=False, command=command)
+        _render_module.render_output(envelope, json_mode=False, command=command, config=config)
     finally:
         _render_module._console = orig_console
         _render_module._err_console = orig_err_console
@@ -338,6 +340,36 @@ class TestHumanModeTrips:
             }
         )
         stdout, _ = _capture_render_output(envelope, "trips list")
+        # Default date_format is "human" → renders as "24 Mar 2026, HH:MM UTC"
+        assert "24 Mar 2026" in stdout
+
+    def test_trips_list_with_data_iso_format(self):
+        """Config date_format=iso passes the timestamp through unchanged."""
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "trips": {
+                    "payload": {
+                        "trips": [
+                            {
+                                "summary": {
+                                    "startTs": "2026-03-24T07:39:09Z",
+                                    "duration": 1532,
+                                    "length": 7956,
+                                    "startLat": 59.4427,
+                                    "startLon": 24.7646,
+                                    "endLat": 59.4157,
+                                    "endLon": 24.7269,
+                                },
+                                "scores": {"global": 73},
+                            }
+                        ]
+                    }
+                },
+                "_routes_flag": False,
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "trips list", config={"date_format": "iso"})
         assert "2026-03-24" in stdout
 
     def test_trips_list_routes_note(self):
@@ -385,6 +417,108 @@ class TestHumanModeTrips:
         )
         stdout, _ = _capture_render_output(envelope, "trips summary")
         assert "month" in stdout.lower() or "Trip Summary" in stdout
+
+
+# ---------------------------------------------------------------------------
+# Human mode — config renderers
+# ---------------------------------------------------------------------------
+
+
+class TestHumanModeConfig:
+    def test_config_show_renders_table(self):
+        envelope = env.ok(
+            {
+                "config": {
+                    "default_vin": None,
+                    "date_format": "human",
+                    "distance_unit": "km",
+                }
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "config show")
+        assert "date_format" in stdout
+        assert "distance_unit" in stdout
+
+    def test_config_set_renders_key_value(self):
+        envelope = env.ok(
+            {"key": "date_format", "value": "iso", "message": "Set date_format = iso"}
+        )
+        stdout, _ = _capture_render_output(envelope, "config set")
+        assert "date_format" in stdout
+        assert "iso" in stdout
+
+
+# ---------------------------------------------------------------------------
+# Config-aware formatting
+# ---------------------------------------------------------------------------
+
+
+class TestConfigAwareFormatting:
+    def test_auth_login_iso_date_format(self):
+        envelope = env.ok({"username": "u@e.com", "expires_at": "2026-12-31T00:00:00Z"})
+        stdout, _ = _capture_render_output(envelope, "auth login", config={"date_format": "iso"})
+        assert "2026-12-31T00:00:00Z" in stdout
+
+    def test_auth_login_human_date_format(self):
+        envelope = env.ok({"username": "u@e.com", "expires_at": "2026-12-31T00:00:00Z"})
+        stdout, _ = _capture_render_output(envelope, "auth login", config={"date_format": "human"})
+        assert "31 Dec 2026" in stdout
+
+    def test_trips_list_distance_in_miles(self):
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "trips": {
+                    "payload": {
+                        "trips": [
+                            {
+                                "summary": {
+                                    "startTs": "2026-03-24T07:39:09Z",
+                                    "duration": 600,
+                                    "length": 10000,
+                                    "startLat": 59.0,
+                                    "startLon": 24.0,
+                                    "endLat": 59.1,
+                                    "endLon": 24.1,
+                                },
+                                "scores": {"global": 80},
+                            }
+                        ]
+                    }
+                },
+                "_routes_flag": False,
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "trips list", config={"distance_unit": "mi"})
+        assert "mi" in stdout
+
+    def test_trips_list_distance_in_km(self):
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "trips": {
+                    "payload": {
+                        "trips": [
+                            {
+                                "summary": {
+                                    "startTs": "2026-03-24T07:39:09Z",
+                                    "duration": 600,
+                                    "length": 10000,
+                                    "startLat": 59.0,
+                                    "startLon": 24.0,
+                                    "endLat": 59.1,
+                                    "endLon": 24.1,
+                                },
+                                "scores": {"global": 80},
+                            }
+                        ]
+                    }
+                },
+                "_routes_flag": False,
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "trips list", config={"distance_unit": "km"})
+        assert "km" in stdout
 
 
 # ---------------------------------------------------------------------------
