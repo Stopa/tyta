@@ -894,24 +894,6 @@ class TestHumanModeTrips:
         assert "Behaviours" in stdout
         assert "harsh_braking" in stdout
 
-    def test_trips_summary_shows_period(self):
-        envelope = env.ok(
-            {
-                "vin": "VIN123",
-                "period": "month",
-                "summary": {
-                    "from_date": "2026-03-01",
-                    "to_date": "2026-03-31",
-                    "total_trips": 12,
-                    "total_distance": "300 km",
-                    "total_duration": "5h",
-                    "average_score": 88,
-                },
-            }
-        )
-        stdout, _ = _capture_render_output(envelope, "trips summary")
-        assert "month" in stdout.lower() or "Trip Summary" in stdout
-
 
 # ---------------------------------------------------------------------------
 # Human mode — config renderers

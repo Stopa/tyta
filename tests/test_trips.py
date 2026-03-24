@@ -15,7 +15,6 @@ from typer.testing import CliRunner
 from tyta.core.client import API_BASE_URL, ToyotaApiError, ToyotaClient
 from tyta.core.trips import (
     VEHICLE_TRIPS_ENDPOINT,
-    get_summary,
     get_trip,
     list_trips,
 )
@@ -177,90 +176,6 @@ class TestListTrips:
 
 
 # ---------------------------------------------------------------------------
-# Core: get_summary — date range computation
-# ---------------------------------------------------------------------------
-
-
-class TestGetSummaryDateRanges:
-    @respx.mock
-    @pytest.mark.asyncio
-    async def test_period_day(self) -> None:
-        today = date.today()
-        route = respx.get(f"{API_BASE_URL}{VEHICLE_TRIPS_ENDPOINT}").mock(
-            return_value=Response(200, json=TRIPS_PAYLOAD)
-        )
-
-        client = make_client()
-        await get_summary(client, vin=SAMPLE_VIN, period="day")
-
-        called_url = str(route.calls[0].request.url)
-        assert f"from={today.isoformat()}" in called_url
-        assert f"to={today.isoformat()}" in called_url
-        assert "summary=true" in called_url
-
-    @respx.mock
-    @pytest.mark.asyncio
-    async def test_period_week(self) -> None:
-        today = date.today()
-        days_since_monday = today.weekday()
-        expected_from = today - timedelta(days=days_since_monday)
-        expected_to = expected_from + timedelta(days=6)
-
-        route = respx.get(f"{API_BASE_URL}{VEHICLE_TRIPS_ENDPOINT}").mock(
-            return_value=Response(200, json=TRIPS_PAYLOAD)
-        )
-
-        client = make_client()
-        await get_summary(client, vin=SAMPLE_VIN, period="week")
-
-        called_url = str(route.calls[0].request.url)
-        assert f"from={expected_from.isoformat()}" in called_url
-        assert f"to={expected_to.isoformat()}" in called_url
-
-    @respx.mock
-    @pytest.mark.asyncio
-    async def test_period_month(self) -> None:
-        import calendar
-
-        today = date.today()
-        expected_from = today.replace(day=1)
-        last_day = calendar.monthrange(today.year, today.month)[1]
-        expected_to = today.replace(day=last_day)
-
-        route = respx.get(f"{API_BASE_URL}{VEHICLE_TRIPS_ENDPOINT}").mock(
-            return_value=Response(200, json=TRIPS_PAYLOAD)
-        )
-
-        client = make_client()
-        await get_summary(client, vin=SAMPLE_VIN, period="month")
-
-        called_url = str(route.calls[0].request.url)
-        assert f"from={expected_from.isoformat()}" in called_url
-        assert f"to={expected_to.isoformat()}" in called_url
-
-    @respx.mock
-    @pytest.mark.asyncio
-    async def test_period_year(self) -> None:
-        today = date.today()
-        route = respx.get(f"{API_BASE_URL}{VEHICLE_TRIPS_ENDPOINT}").mock(
-            return_value=Response(200, json=TRIPS_PAYLOAD)
-        )
-
-        client = make_client()
-        await get_summary(client, vin=SAMPLE_VIN, period="year")
-
-        called_url = str(route.calls[0].request.url)
-        assert f"from={today.year}-01-01" in called_url
-        assert f"to={today.year}-12-31" in called_url
-
-    @pytest.mark.asyncio
-    async def test_invalid_period_raises(self) -> None:
-        client = make_client()
-        with pytest.raises(ValueError, match="Invalid period"):
-            await get_summary(client, vin=SAMPLE_VIN, period="decade")
-
-
-# ---------------------------------------------------------------------------
 # CLI: trips list
 # ---------------------------------------------------------------------------
 
@@ -323,158 +238,6 @@ class TestCLITripsList:
         output = json.loads(result.output)
         assert output["ok"] is False
         assert output["error"]["code"] == "not_authenticated"
-
-
-# ---------------------------------------------------------------------------
-# CLI: trips summary
-# ---------------------------------------------------------------------------
-
-
-class TestCLITripsSummary:
-    @respx.mock
-    def test_summary_default_period(self, valid_token_file: Path, tmp_config_path: Path) -> None:
-        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
-            return_value=Response(200, json={"payload": [{"vin": SAMPLE_VIN}]})
-        )
-        respx.get(f"{API_BASE_URL}{VEHICLE_TRIPS_ENDPOINT}").mock(
-            return_value=Response(200, json=TRIPS_PAYLOAD)
-        )
-
-        result = run_trips(["summary", "--vin", SAMPLE_VIN], valid_token_file, tmp_config_path)
-        output = json.loads(result.output)
-        assert output["ok"] is True
-        assert output["data"]["period"] == "month"
-
-    @respx.mock
-    def test_summary_day_period(self, valid_token_file: Path, tmp_config_path: Path) -> None:
-        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
-            return_value=Response(200, json={"payload": [{"vin": SAMPLE_VIN}]})
-        )
-        respx.get(f"{API_BASE_URL}{VEHICLE_TRIPS_ENDPOINT}").mock(
-            return_value=Response(200, json=TRIPS_PAYLOAD)
-        )
-
-        result = run_trips(
-            ["summary", "--vin", SAMPLE_VIN, "--period", "day"],
-            valid_token_file,
-            tmp_config_path,
-        )
-        output = json.loads(result.output)
-        assert output["ok"] is True
-        assert output["data"]["period"] == "day"
-
-    def test_summary_invalid_period(self, valid_token_file: Path, tmp_config_path: Path) -> None:
-        result = run_trips(
-            ["summary", "--vin", SAMPLE_VIN, "--period", "decade"],
-            valid_token_file,
-            tmp_config_path,
-        )
-        output = json.loads(result.output)
-        assert output["ok"] is False
-        assert output["error"]["code"] == "invalid_input"
-
-    @respx.mock
-    def test_summary_api_error(self, valid_token_file: Path, tmp_config_path: Path) -> None:
-        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
-            return_value=Response(200, json={"payload": [{"vin": SAMPLE_VIN}]})
-        )
-        respx.get(f"{API_BASE_URL}{VEHICLE_TRIPS_ENDPOINT}").mock(
-            return_value=Response(503, text="Service Unavailable")
-        )
-
-        result = run_trips(["summary", "--vin", SAMPLE_VIN], valid_token_file, tmp_config_path)
-        output = json.loads(result.output)
-        assert output["ok"] is False
-        assert output["error"]["code"] == "api_error"
-
-    def test_summary_not_authenticated(self, tmp_auth_path: Path, tmp_config_path: Path) -> None:
-        result = run_trips(["summary", "--vin", SAMPLE_VIN], tmp_auth_path, tmp_config_path)
-        output = json.loads(result.output)
-        assert output["ok"] is False
-        assert output["error"]["code"] == "not_authenticated"
-
-    @respx.mock
-    def test_summary_week_period(self, valid_token_file: Path, tmp_config_path: Path) -> None:
-        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
-            return_value=Response(200, json={"payload": [{"vin": SAMPLE_VIN}]})
-        )
-        respx.get(f"{API_BASE_URL}{VEHICLE_TRIPS_ENDPOINT}").mock(
-            return_value=Response(200, json=TRIPS_PAYLOAD)
-        )
-
-        result = run_trips(
-            ["summary", "--vin", SAMPLE_VIN, "--period", "week"],
-            valid_token_file,
-            tmp_config_path,
-        )
-        output = json.loads(result.output)
-        assert output["ok"] is True
-        assert output["data"]["period"] == "week"
-
-    @respx.mock
-    def test_summary_year_period(self, valid_token_file: Path, tmp_config_path: Path) -> None:
-        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
-            return_value=Response(200, json={"payload": [{"vin": SAMPLE_VIN}]})
-        )
-        respx.get(f"{API_BASE_URL}{VEHICLE_TRIPS_ENDPOINT}").mock(
-            return_value=Response(200, json=TRIPS_PAYLOAD)
-        )
-
-        result = run_trips(
-            ["summary", "--vin", SAMPLE_VIN, "--period", "year"],
-            valid_token_file,
-            tmp_config_path,
-        )
-        output = json.loads(result.output)
-        assert output["ok"] is True
-        assert output["data"]["period"] == "year"
-
-    @respx.mock
-    def test_summary_month_period_explicit(
-        self, valid_token_file: Path, tmp_config_path: Path
-    ) -> None:
-        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
-            return_value=Response(200, json={"payload": [{"vin": SAMPLE_VIN}]})
-        )
-        respx.get(f"{API_BASE_URL}{VEHICLE_TRIPS_ENDPOINT}").mock(
-            return_value=Response(200, json=TRIPS_PAYLOAD)
-        )
-
-        result = run_trips(
-            ["summary", "--vin", SAMPLE_VIN, "--period", "month"],
-            valid_token_file,
-            tmp_config_path,
-        )
-        output = json.loads(result.output)
-        assert output["ok"] is True
-        assert output["data"]["period"] == "month"
-
-
-class TestCLITripsSummaryVehicleErrors:
-    @respx.mock
-    def test_vehicle_not_found_error(self, valid_token_file: Path, tmp_config_path: Path) -> None:
-        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
-            return_value=Response(200, json={"payload": [{"vin": "DIFFERENT_VIN_12345"}]})
-        )
-
-        result = run_trips(["summary", "--vin", SAMPLE_VIN], valid_token_file, tmp_config_path)
-        output = json.loads(result.output)
-        assert output["ok"] is False
-        assert output["error"]["code"] == "vehicle_not_found"
-
-    @respx.mock
-    def test_unknown_error_handled(self, valid_token_file: Path, tmp_config_path: Path) -> None:
-        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
-            return_value=Response(200, json={"payload": [{"vin": SAMPLE_VIN}]})
-        )
-        respx.get(f"{API_BASE_URL}{VEHICLE_TRIPS_ENDPOINT}").mock(
-            side_effect=RuntimeError("Unexpected")
-        )
-
-        result = run_trips(["summary", "--vin", SAMPLE_VIN], valid_token_file, tmp_config_path)
-        output = json.loads(result.output)
-        assert output["ok"] is False
-        assert output["error"]["code"] == "unknown_error"
 
 
 class TestCLITripsListVehicleErrors:
@@ -570,17 +333,6 @@ class TestCLITripsErrorPaths:
         assert output["ok"] is False
         assert output["error"]["code"] == "token_expired"
 
-    def test_summary_token_expired(self, expired_token_file: Path, tmp_config_path: Path) -> None:
-        from tyta.core.auth import TokenExpiredError
-
-        with patch("tyta.core.auth.get_valid_token", side_effect=TokenExpiredError()):
-            result = run_trips(
-                ["summary", "--vin", SAMPLE_VIN], expired_token_file, tmp_config_path
-            )
-        output = json.loads(result.output)
-        assert output["ok"] is False
-        assert output["error"]["code"] == "token_expired"
-
     def test_list_malformed_token_debug(self, tmp_auth_path: Path, tmp_config_path: Path) -> None:
         tmp_auth_path.write_text("not-valid-json{")
         from tyta.cli.main import app
@@ -594,30 +346,6 @@ class TestCLITripsErrorPaths:
                 str(tmp_auth_path),
                 "trips",
                 "list",
-                "--vin",
-                SAMPLE_VIN,
-            ],
-            catch_exceptions=False,
-        )
-        output = _parse_first_json(result.output)
-        assert output["ok"] is False
-        assert output["error"]["code"] == "invalid_config"
-
-    def test_summary_malformed_token_debug(
-        self, tmp_auth_path: Path, tmp_config_path: Path
-    ) -> None:
-        tmp_auth_path.write_text("not-valid-json{")
-        from tyta.cli.main import app
-
-        result = runner.invoke(
-            app,
-            [
-                "--debug",
-                "-j",
-                "--auth-file",
-                str(tmp_auth_path),
-                "trips",
-                "summary",
                 "--vin",
                 SAMPLE_VIN,
             ],
@@ -645,33 +373,6 @@ class TestCLITripsErrorPaths:
                 str(valid_token_file),
                 "trips",
                 "list",
-                "--vin",
-                SAMPLE_VIN,
-            ],
-            catch_exceptions=False,
-        )
-        output = _parse_first_json(result.output)
-        assert output["ok"] is False
-        assert output["error"]["code"] == "api_error"
-
-    @respx.mock
-    def test_summary_vehicle_api_error_debug(
-        self, valid_token_file: Path, tmp_config_path: Path
-    ) -> None:
-        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
-            return_value=Response(500, text="Internal Server Error")
-        )
-        from tyta.cli.main import app
-
-        result = runner.invoke(
-            app,
-            [
-                "--debug",
-                "-j",
-                "--auth-file",
-                str(valid_token_file),
-                "trips",
-                "summary",
                 "--vin",
                 SAMPLE_VIN,
             ],
@@ -742,95 +443,12 @@ class TestCLITripsErrorPaths:
         assert output["error"]["code"] == "unknown_error"
 
     @respx.mock
-    def test_summary_trips_api_error_debug(
-        self, valid_token_file: Path, tmp_config_path: Path
-    ) -> None:
-        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
-            return_value=Response(200, json={"payload": [{"vin": SAMPLE_VIN}]})
-        )
-        respx.get(f"{API_BASE_URL}{VEHICLE_TRIPS_ENDPOINT}").mock(
-            return_value=Response(503, text="Service Unavailable")
-        )
-        from tyta.cli.main import app
-
-        result = runner.invoke(
-            app,
-            [
-                "--debug",
-                "-j",
-                "--auth-file",
-                str(valid_token_file),
-                "trips",
-                "summary",
-                "--vin",
-                SAMPLE_VIN,
-            ],
-            catch_exceptions=False,
-        )
-        output = _parse_first_json(result.output)
-        assert output["ok"] is False
-        assert output["error"]["code"] == "api_error"
-
-    @respx.mock
-    def test_summary_unknown_error_debug(
-        self, valid_token_file: Path, tmp_config_path: Path
-    ) -> None:
-        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
-            return_value=Response(200, json={"payload": [{"vin": SAMPLE_VIN}]})
-        )
-        respx.get(f"{API_BASE_URL}{VEHICLE_TRIPS_ENDPOINT}").mock(
-            side_effect=RuntimeError("unexpected boom")
-        )
-        from tyta.cli.main import app
-
-        result = runner.invoke(
-            app,
-            [
-                "--debug",
-                "-j",
-                "--auth-file",
-                str(valid_token_file),
-                "trips",
-                "summary",
-                "--vin",
-                SAMPLE_VIN,
-            ],
-            catch_exceptions=False,
-        )
-        output = _parse_first_json(result.output)
-        assert output["ok"] is False
-        assert output["error"]["code"] == "unknown_error"
-
-    def test_summary_invalid_period_return(
-        self, valid_token_file: Path, tmp_config_path: Path
-    ) -> None:
-        """Covers the 'return' line after invalid period check in _trips_summary."""
-        result = run_trips(
-            ["summary", "--vin", SAMPLE_VIN, "--period", "decade"],
-            valid_token_file,
-            tmp_config_path,
-        )
-        output = json.loads(result.output)
-        assert output["ok"] is False
-        assert output["error"]["code"] == "invalid_input"
-
-    @respx.mock
     def test_list_no_vehicles_error(self, valid_token_file: Path, tmp_config_path: Path) -> None:
         """Covers NoVehiclesError branch in _trips_list (line 128)."""
         respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
             return_value=Response(200, json={"payload": []})
         )
         result = run_trips(["list", "--vin", SAMPLE_VIN], valid_token_file, tmp_config_path)
-        output = json.loads(result.output)
-        assert output["ok"] is False
-
-    @respx.mock
-    def test_summary_no_vehicles_error(self, valid_token_file: Path, tmp_config_path: Path) -> None:
-        """Covers NoVehiclesError branch in _trips_summary (line 227)."""
-        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
-            return_value=Response(200, json={"payload": []})
-        )
-        result = run_trips(["summary", "--vin", SAMPLE_VIN], valid_token_file, tmp_config_path)
         output = json.loads(result.output)
         assert output["ok"] is False
 
