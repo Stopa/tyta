@@ -14,13 +14,15 @@ from tyta.core import auth as core_auth
 from tyta.core import config as core_config
 from tyta.core import envelope as env
 from tyta.core import remote as core_remote
+from tyta.core import status as core_status
 from tyta.core import vehicles as core_vehicles
 from tyta.core.client import ToyotaApiError, ToyotaClient
 
 app = typer.Typer(
     name="remote",
-    help="Send remote commands to your vehicle.",
-    no_args_is_help=True,
+    help="Send remote commands to your vehicle, or show remote status.",
+    no_args_is_help=False,
+    invoke_without_command=True,
 )
 
 # Nested apps for headlights and hazard subcommand groups
@@ -64,6 +66,88 @@ def _emit_and_exit(data: dict, exit_code: int = 0, cli_command: str = "") -> Non
     else:
         render.render_output(data, json_mode, cli_command, config=_load_config())
     sys.exit(exit_code)
+
+
+@app.callback(invoke_without_command=True)
+def remote_callback(
+    ctx: typer.Context,
+    vin: Annotated[
+        str | None,
+        typer.Option("--vin", help="VIN of the vehicle.", show_default=False),
+    ] = None,
+) -> None:
+    """Show remote status, or run a remote subcommand."""
+    if ctx.invoked_subcommand is None:
+        asyncio.run(_remote_status(vin))
+
+
+async def _remote_status(vin_flag: str | None) -> None:
+    """Fetch and display remote/lock status."""
+    state = _get_state()
+    debug = state.get("debug", False)
+    auth_path = core_auth.get_auth_path(state.get("auth_file"))
+    config_path = state.get("config_file")
+
+    try:
+        token_data = await core_auth.get_valid_token(auth_path)
+    except core_auth.NotAuthenticatedError as exc:
+        _emit_and_exit(env.error(exc.code, exc.message), exit_code=1)
+        return
+    except core_auth.TokenExpiredError as exc:
+        _emit_and_exit(env.error(exc.code, exc.message), exit_code=1)
+        return
+    except json.JSONDecodeError:
+        if debug:
+            import traceback
+
+            traceback.print_exc(file=sys.stderr)
+        _emit_and_exit(env.error("invalid_config", "Token file is malformed JSON."), exit_code=1)
+        return
+
+    client = ToyotaClient(
+        access_token=token_data["access_token"],
+        uuid=token_data["uuid"],
+    )
+
+    try:
+        vin, warnings = await core_vehicles.resolve_vin(
+            client, vin_flag=vin_flag, config_path=config_path
+        )
+    except core_vehicles.NoVehiclesError as exc:
+        _emit_and_exit(env.error(exc.code, exc.message), exit_code=1)
+        return
+    except core_vehicles.VehicleNotFoundError as exc:
+        _emit_and_exit(env.error(exc.code, exc.message), exit_code=1)
+        return
+    except ToyotaApiError as exc:
+        if debug:
+            import traceback
+
+            traceback.print_exc(file=sys.stderr)
+        _emit_and_exit(env.error("api_error", f"Toyota API error: {exc.message}"), exit_code=1)
+        return
+
+    try:
+        payload = await core_status.get_remote_status(client, vin)
+    except ToyotaApiError as exc:
+        if debug:
+            import traceback
+
+            traceback.print_exc(file=sys.stderr)
+        _emit_and_exit(env.error("api_error", f"Toyota API error: {exc.message}"), exit_code=1)
+        return
+    except Exception as exc:
+        if debug:
+            import traceback
+
+            traceback.print_exc(file=sys.stderr)
+        _emit_and_exit(env.error("unknown_error", str(exc)), exit_code=1)
+        return
+
+    _emit_and_exit(
+        env.ok({"vin": vin, "remote_status": payload}, warnings=warnings),
+        cli_command="remote",
+    )
 
 
 async def _send(

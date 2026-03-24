@@ -72,6 +72,7 @@ def _register_subapps() -> None:
     from tyta.cli import climate as climate_cli
     from tyta.cli import config as config_cli
     from tyta.cli import electric as electric_cli
+    from tyta.cli import location as location_cli
     from tyta.cli import remote as remote_cli
     from tyta.cli import status as status_cli
     from tyta.cli import trips as trips_cli
@@ -81,6 +82,9 @@ def _register_subapps() -> None:
     app.add_typer(config_cli.app, name="config")
     app.add_typer(vehicles_cli.app, name="vehicles")
     app.add_typer(status_cli.app, name="status")
+    app.add_typer(status_cli.telemetry_app, name="telemetry")
+    app.add_typer(status_cli.health_app, name="health")
+    app.add_typer(location_cli.app, name="location")
     app.add_typer(electric_cli.app, name="electric")
     app.add_typer(climate_cli.app, name="climate")
     app.add_typer(trips_cli.app, name="trips")

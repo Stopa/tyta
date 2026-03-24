@@ -17,7 +17,84 @@ VEHICLE_TELEMETRY_ENDPOINT = "/v3/telemetry"
 
 
 # ---------------------------------------------------------------------------
-# Public API
+# Individual endpoint functions
+# ---------------------------------------------------------------------------
+
+
+async def get_telemetry(client: ToyotaClient, vin: str) -> dict[str, Any] | None:
+    """Fetch raw telemetry data for a vehicle.
+
+    Args:
+        client: Authenticated ToyotaClient instance.
+        vin: Vehicle Identification Number.
+
+    Returns:
+        The ``payload`` sub-dict from the API response, or ``None`` if absent.
+
+    Raises:
+        ToyotaApiError: If the API call returns a non-2xx response.
+
+    """
+    raw = await client.get(VEHICLE_TELEMETRY_ENDPOINT, vin=vin)
+    return raw.get("payload")
+
+
+async def get_location(client: ToyotaClient, vin: str) -> dict[str, Any] | None:
+    """Fetch raw location data for a vehicle.
+
+    Args:
+        client: Authenticated ToyotaClient instance.
+        vin: Vehicle Identification Number.
+
+    Returns:
+        The ``payload`` sub-dict from the API response, or ``None`` if absent.
+
+    Raises:
+        ToyotaApiError: If the API call returns a non-2xx response.
+
+    """
+    raw = await client.get(VEHICLE_LOCATION_ENDPOINT, vin=vin)
+    return raw.get("payload")
+
+
+async def get_remote_status(client: ToyotaClient, vin: str) -> dict[str, Any] | None:
+    """Fetch raw remote/lock status for a vehicle.
+
+    Args:
+        client: Authenticated ToyotaClient instance.
+        vin: Vehicle Identification Number.
+
+    Returns:
+        The ``payload`` sub-dict from the API response, or ``None`` if absent.
+
+    Raises:
+        ToyotaApiError: If the API call returns a non-2xx response.
+
+    """
+    raw = await client.get(VEHICLE_GLOBAL_REMOTE_STATUS_ENDPOINT, vin=vin)
+    return raw.get("payload")
+
+
+async def get_health(client: ToyotaClient, vin: str) -> dict[str, Any] | None:
+    """Fetch raw vehicle health data for a vehicle.
+
+    Args:
+        client: Authenticated ToyotaClient instance.
+        vin: Vehicle Identification Number.
+
+    Returns:
+        The ``payload`` sub-dict from the API response, or ``None`` if absent.
+
+    Raises:
+        ToyotaApiError: If the API call returns a non-2xx response.
+
+    """
+    raw = await client.get(VEHICLE_HEALTH_STATUS_ENDPOINT, vin=vin)
+    return raw.get("payload")
+
+
+# ---------------------------------------------------------------------------
+# Aggregate: all status sections combined
 # ---------------------------------------------------------------------------
 
 
@@ -42,14 +119,17 @@ async def get_status(client: ToyotaClient, vin: str) -> dict[str, Any]:
     """
     import asyncio
 
-    telemetry_task = asyncio.create_task(client.get(VEHICLE_TELEMETRY_ENDPOINT, vin=vin))
-    location_task = asyncio.create_task(client.get(VEHICLE_LOCATION_ENDPOINT, vin=vin))
-    remote_status_task = asyncio.create_task(
-        client.get(VEHICLE_GLOBAL_REMOTE_STATUS_ENDPOINT, vin=vin)
-    )
-    health_task = asyncio.create_task(client.get(VEHICLE_HEALTH_STATUS_ENDPOINT, vin=vin))
+    telemetry_task = asyncio.create_task(get_telemetry(client, vin))
+    location_task = asyncio.create_task(get_location(client, vin))
+    remote_status_task = asyncio.create_task(get_remote_status(client, vin))
+    health_task = asyncio.create_task(get_health(client, vin))
 
-    telemetry_raw, location_raw, remote_status_raw, health_raw = await asyncio.gather(
+    (
+        telemetry_payload,
+        location_payload,
+        remote_status_payload,
+        health_payload,
+    ) = await asyncio.gather(
         telemetry_task,
         location_task,
         remote_status_task,
@@ -57,8 +137,8 @@ async def get_status(client: ToyotaClient, vin: str) -> dict[str, Any]:
     )
 
     return {
-        "telemetry": telemetry_raw.get("payload"),
-        "location": location_raw.get("payload"),
-        "remote_status": remote_status_raw.get("payload"),
-        "health": health_raw.get("payload"),
+        "telemetry": telemetry_payload,
+        "location": location_payload,
+        "remote_status": remote_status_payload,
+        "health": health_payload,
     }
