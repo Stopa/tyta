@@ -1,7 +1,7 @@
 # Phase 11: Trips Improvements — Implementation Plan
 
 ## Status
-in progress
+awaiting review
 
 ## Overview
 Enhances the trips commands with:
@@ -24,11 +24,11 @@ All must be true before this phase is marked complete:
 - [ ] `trips show <id> -j` includes full waypoint array in the JSON envelope
 
 ## Task Breakdown
-- [ ] Update `core/trips.py`: add `limit`/`page` params to `list_trips`; add `get_trip` function for single-trip endpoint
-- [ ] Update `cli/trips.py`: add `--limit`/`--page` flags to `trips list`; add `trips show` subcommand
-- [ ] Update `cli/render.py`: update `_render_trips_list` with id column, pagination footer, route summary row; add `_render_trips_show`
-- [ ] Update `tests/test_trips.py`: cover new `trips list` params and `trips show`
-- [ ] Update `tests/test_render.py` if needed for new renderers
+- [x] Update `core/trips.py`: add `limit`/`page` params to `list_trips`; add `get_trip` function for single-trip endpoint
+- [x] Update `cli/trips.py`: add `--limit`/`--page` flags to `trips list`; add `trips show` subcommand
+- [x] Update `cli/render.py`: update `_render_trips_list` with id column, pagination footer, route summary row; add `_render_trips_show`
+- [x] Update `tests/test_trips.py`: cover new `trips list` params and `trips show`
+- [x] Update `tests/test_render.py` if needed for new renderers
 
 ## Progress Notes
 - Phase 9 is complete, `format_ts` and `convert_distance` are available
@@ -40,4 +40,4 @@ All must be true before this phase is marked complete:
 - Spec: ../spec.md
 - Workflow: ../workflow.md
 - Branch: phase/11-trips-improvements
-- PR: (add when opened)
+- PR: https://github.com/Stopa/tyta-cli/pull/13
