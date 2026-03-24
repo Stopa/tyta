@@ -408,3 +408,61 @@ def test_cli_status_vin_resolution_api_error(valid_token_file):
     data = json.loads(result.output)
     assert data["ok"] is False
     assert data["error"]["code"] == "api_error"
+
+
+def test_cli_status_remote_status_includes_caution_count(valid_token_file):
+    """tyta status envelope includes cautionOverallCount in remote_status payload."""
+    from typer.testing import CliRunner
+
+    from tyta.cli.main import app
+
+    runner = CliRunner()
+    with respx.mock:
+        _mock_status_endpoints()
+        result = runner.invoke(
+            app,
+            [
+                "-j",
+                "--auth-file",
+                str(valid_token_file),
+                "status",
+                "--vin",
+                "VIN1234567890",
+            ],
+        )
+
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.output)
+    assert data["ok"] is True
+    remote = data["data"]["remote_status"]
+    assert "cautionOverallCount" in remote
+    assert remote["cautionOverallCount"] == 0
+
+
+def test_cli_status_remote_status_includes_occurrence_date(valid_token_file):
+    """tyta status envelope includes occurrenceDate in remote_status payload."""
+    from typer.testing import CliRunner
+
+    from tyta.cli.main import app
+
+    runner = CliRunner()
+    with respx.mock:
+        _mock_status_endpoints()
+        result = runner.invoke(
+            app,
+            [
+                "-j",
+                "--auth-file",
+                str(valid_token_file),
+                "status",
+                "--vin",
+                "VIN1234567890",
+            ],
+        )
+
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.output)
+    assert data["ok"] is True
+    remote = data["data"]["remote_status"]
+    assert "occurrenceDate" in remote
+    assert remote["occurrenceDate"] == "2026-03-23T10:00:00Z"
