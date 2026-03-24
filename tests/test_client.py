@@ -33,7 +33,7 @@ def make_client(brand: str = "T") -> ToyotaClient:
 
 
 def expected_hmac(uuid: str = UUID) -> str:
-    return hmac.new(uuid.encode(), CLIENT_VERSION.encode(), hashlib.sha256).hexdigest()
+    return hmac.new(CLIENT_VERSION.encode(), uuid.encode(), hashlib.sha256).hexdigest()
 
 
 # ---------------------------------------------------------------------------
@@ -123,7 +123,7 @@ def test_prepare_headers_x_correlationid_is_unique() -> None:
 def test_prepare_headers_hmac_uses_uuid_as_key() -> None:
     client = ToyotaClient(access_token="tok", uuid="unique-uuid")
     headers = client._prepare_headers()
-    assert headers["x-client-ref"] == _hmac_sha256("unique-uuid", CLIENT_VERSION)
+    assert headers["x-client-ref"] == _hmac_sha256(CLIENT_VERSION, "unique-uuid")
 
 
 # ---------------------------------------------------------------------------
