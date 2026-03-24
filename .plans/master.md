@@ -31,7 +31,7 @@ This table is the single source of truth for phase progress. Agents must update 
 | 12 | Vehicle Info Subcommands | complete | 9 | phases/phase-12-vehicle-info.md | phase/12-vehicle-info |
 | 13 | Enhanced Climate & Status | complete | 9 | phases/phase-13-climate-status.md | phase/13-climate-status |
 | 14 | Remove trips summary | complete | 11 | phases/phase-14-remove-trips-summary.md | phase/14-remove-trips-summary |
-| 15 | Individual Status Endpoints | not started | 14 | phases/phase-15-individual-status.md | phase/15-individual-status |
+| 15 | Individual Status Endpoints | in progress | 14 | phases/phase-15-individual-status.md | phase/15-individual-status |
 | 16 | Shell Completions | in progress | 14 | phases/phase-16-shell-completions.md | phase/16-shell-completions |
 | 17 | MCP Server | not started | 15 | phases/phase-17-mcp-server.md | phase/17-mcp-server |
 
