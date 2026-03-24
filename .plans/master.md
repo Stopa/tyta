@@ -25,7 +25,7 @@ This table is the single source of truth for phase progress. Agents must update 
 | 6 | Polish | complete | 3, 4, 5 | phases/phase-6-polish.md | phase/6-polish |
 | 7 | CI/CD & Publishing | complete | 6 | phases/phase-7-cicd-publishing.md | phase/7-cicd-publishing |
 | 8 | Human-Readable Output | complete | 7 | phases/phase-8-human-output.md | phase/8-human-output |
-| 9 | Config & Formatting | in progress | 8 | phases/phase-9-config-formatting.md | phase/9-config-formatting |
+| 9 | Config & Formatting | awaiting review | 8 | phases/phase-9-config-formatting.md | phase/9-config-formatting |
 | 10 | Auto-VIN on Login | complete | 8 | phases/phase-10-auto-vin.md | phase/10-auto-vin |
 | 11 | Trips Improvements | not started | 9 | phases/phase-11-trips-improvements.md | phase/11-trips-improvements |
 | 12 | Vehicle Info Subcommands | not started | 9 | phases/phase-12-vehicle-info.md | phase/12-vehicle-info |
