@@ -51,7 +51,7 @@ def make_token_data(expired: bool = False) -> dict:
 class TestAuthStatusCommand:
     def test_status_unauthenticated(self, tmp_path: Path) -> None:
         auth_file = tmp_path / "auth.json"
-        result = runner.invoke(app, ["--auth-file", str(auth_file), "auth", "status"])
+        result = runner.invoke(app, ["-j", "--auth-file", str(auth_file), "auth", "status"])
         assert result.exit_code == 0
         output = json.loads(result.stdout)
         assert output["ok"] is True
@@ -61,7 +61,7 @@ class TestAuthStatusCommand:
     def test_status_authenticated(self, tmp_path: Path) -> None:
         auth_file = tmp_path / "auth.json"
         auth_file.write_text(json.dumps(make_token_data()))
-        result = runner.invoke(app, ["--auth-file", str(auth_file), "auth", "status"])
+        result = runner.invoke(app, ["-j", "--auth-file", str(auth_file), "auth", "status"])
         assert result.exit_code == 0
         output = json.loads(result.stdout)
         assert output["ok"] is True
@@ -72,7 +72,7 @@ class TestAuthStatusCommand:
     def test_status_expired_token(self, tmp_path: Path) -> None:
         auth_file = tmp_path / "auth.json"
         auth_file.write_text(json.dumps(make_token_data(expired=True)))
-        result = runner.invoke(app, ["--auth-file", str(auth_file), "auth", "status"])
+        result = runner.invoke(app, ["-j", "--auth-file", str(auth_file), "auth", "status"])
         assert result.exit_code == 0
         output = json.loads(result.stdout)
         assert output["ok"] is True
@@ -83,7 +83,7 @@ class TestAuthLogoutCommand:
     def test_logout_when_logged_in(self, tmp_path: Path) -> None:
         auth_file = tmp_path / "auth.json"
         auth_file.write_text(json.dumps(make_token_data()))
-        result = runner.invoke(app, ["--auth-file", str(auth_file), "auth", "logout"])
+        result = runner.invoke(app, ["-j", "--auth-file", str(auth_file), "auth", "logout"])
         assert result.exit_code == 0
         output = json.loads(result.stdout)
         assert output["ok"] is True
@@ -91,7 +91,7 @@ class TestAuthLogoutCommand:
 
     def test_logout_when_not_logged_in(self, tmp_path: Path) -> None:
         auth_file = tmp_path / "auth.json"
-        result = runner.invoke(app, ["--auth-file", str(auth_file), "auth", "logout"])
+        result = runner.invoke(app, ["-j", "--auth-file", str(auth_file), "auth", "logout"])
         assert result.exit_code == 0
         output = json.loads(result.stdout)
         assert output["ok"] is True
@@ -115,7 +115,7 @@ class TestAuthLoginCommand:
                 }
             ),
         ):
-            result = runner.invoke(app, ["--auth-file", str(auth_file), "auth", "login"])
+            result = runner.invoke(app, ["-j", "--auth-file", str(auth_file), "auth", "login"])
 
         assert result.exit_code == 0
         output = json.loads(result.stdout)
@@ -137,7 +137,7 @@ class TestAuthLoginCommand:
             "tyta.core.auth._full_auth_flow",
             new=AsyncMock(side_effect=InvalidUsernameError()),
         ):
-            result = runner.invoke(app, ["--auth-file", str(auth_file), "auth", "login"])
+            result = runner.invoke(app, ["-j", "--auth-file", str(auth_file), "auth", "login"])
 
         assert result.exit_code == 1
         output = json.loads(result.stdout)
@@ -153,7 +153,7 @@ class TestAuthLoginCommand:
             "tyta.core.auth._full_auth_flow",
             new=AsyncMock(side_effect=LoginError("Auth failed")),
         ):
-            result = runner.invoke(app, ["--auth-file", str(auth_file), "auth", "login"])
+            result = runner.invoke(app, ["-j", "--auth-file", str(auth_file), "auth", "login"])
 
         assert result.exit_code == 1
         output = json.loads(result.stdout)
@@ -168,7 +168,7 @@ class TestAuthLoginCommand:
             "tyta.core.auth._full_auth_flow",
             new=AsyncMock(side_effect=RuntimeError("Unexpected error")),
         ):
-            result = runner.invoke(app, ["--auth-file", str(auth_file), "auth", "login"])
+            result = runner.invoke(app, ["-j", "--auth-file", str(auth_file), "auth", "login"])
 
         assert result.exit_code == 1
         output = json.loads(result.stdout)
@@ -179,7 +179,9 @@ class TestAuthLoginCommand:
 class TestGlobalOptions:
     def test_debug_flag_accepted(self, tmp_path: Path) -> None:
         auth_file = tmp_path / "auth.json"
-        result = runner.invoke(app, ["--debug", "--auth-file", str(auth_file), "auth", "status"])
+        result = runner.invoke(
+            app, ["-j", "--debug", "--auth-file", str(auth_file), "auth", "status"]
+        )
         assert result.exit_code == 0
 
     def test_config_file_flag_accepted(self, tmp_path: Path) -> None:
@@ -188,6 +190,7 @@ class TestGlobalOptions:
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(auth_file),
                 "--config-file",
@@ -198,9 +201,17 @@ class TestGlobalOptions:
         )
         assert result.exit_code == 0
 
-    def test_output_is_always_valid_json(self, tmp_path: Path) -> None:
+    def test_json_flag_produces_valid_json(self, tmp_path: Path) -> None:
+        """--json / -j flag produces parseable JSON envelope on stdout."""
         auth_file = tmp_path / "auth.json"
-        result = runner.invoke(app, ["--auth-file", str(auth_file), "auth", "status"])
-        # Must be parseable JSON
+        result = runner.invoke(app, ["-j", "--auth-file", str(auth_file), "auth", "status"])
         parsed = json.loads(result.stdout)
         assert "ok" in parsed
+
+    def test_human_mode_produces_non_json_output(self, tmp_path: Path) -> None:
+        """Default human mode produces rich text (not JSON) on stdout."""
+        auth_file = tmp_path / "auth.json"
+        result = runner.invoke(app, ["--auth-file", str(auth_file), "auth", "status"])
+        assert result.exit_code == 0
+        # stdout should not be a JSON object
+        assert not result.stdout.strip().startswith("{")

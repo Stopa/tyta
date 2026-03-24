@@ -221,7 +221,15 @@ def test_cli_electric_status_success(valid_token_file):
         )
         result = runner.invoke(
             app,
-            ["--auth-file", str(valid_token_file), "electric", "status", "--vin", "VIN1234567890"],
+            [
+                "-j",
+                "--auth-file",
+                str(valid_token_file),
+                "electric",
+                "status",
+                "--vin",
+                "VIN1234567890",
+            ],
         )
 
     assert result.exit_code == 0, result.output
@@ -246,6 +254,7 @@ def test_cli_electric_refresh_always_includes_12v_warning(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "electric",
@@ -277,7 +286,7 @@ def test_cli_electric_refresh_12v_warning_always_present_even_with_auto_select(v
         # No --vin, so auto-select warning will also appear
         result = runner.invoke(
             app,
-            ["--auth-file", str(valid_token_file), "electric", "refresh"],
+            ["-j", "--auth-file", str(valid_token_file), "electric", "refresh"],
         )
 
     assert result.exit_code == 0, result.output
@@ -303,6 +312,7 @@ def test_cli_electric_charge_now_returns_queued(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "electric",
@@ -333,6 +343,7 @@ def test_cli_electric_reserve_charge_start_only(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "electric",
@@ -370,6 +381,7 @@ def test_cli_electric_reserve_charge_with_end_auto_upgrades_to_start_end(valid_t
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "electric",
@@ -408,6 +420,7 @@ def test_cli_electric_set_charging_time(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "electric",
@@ -436,7 +449,7 @@ def test_cli_electric_status_not_authenticated(tmp_auth_path):
     runner = CliRunner()
     result = runner.invoke(
         app,
-        ["--auth-file", str(tmp_auth_path), "electric", "status"],
+        ["-j", "--auth-file", str(tmp_auth_path), "electric", "status"],
     )
 
     assert result.exit_code == 1, result.output
@@ -460,6 +473,7 @@ def test_cli_electric_refresh_api_error(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "electric",
@@ -486,7 +500,9 @@ def test_cli_electric_status_token_expired(expired_token_file):
 
     runner = CliRunner()
     with patch("tyta.core.auth.get_valid_token", side_effect=TokenExpiredError()):
-        result = runner.invoke(app, ["--auth-file", str(expired_token_file), "electric", "status"])
+        result = runner.invoke(
+            app, ["-j", "--auth-file", str(expired_token_file), "electric", "status"]
+        )
 
     assert result.exit_code == 1, result.output
     data = json.loads(result.output)
@@ -505,7 +521,9 @@ def test_cli_electric_status_no_vehicles(valid_token_file):
         respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
             return_value=httpx.Response(200, json={"payload": [], "status": "OK"})
         )
-        result = runner.invoke(app, ["--auth-file", str(valid_token_file), "electric", "status"])
+        result = runner.invoke(
+            app, ["-j", "--auth-file", str(valid_token_file), "electric", "status"]
+        )
 
     assert result.exit_code == 1, result.output
     data = json.loads(result.output)
@@ -527,6 +545,7 @@ def test_cli_electric_status_vehicle_not_found(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "electric",
@@ -556,6 +575,7 @@ def test_cli_electric_status_vin_resolution_api_error(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "electric",
@@ -586,6 +606,7 @@ def test_cli_electric_status_api_error(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "electric",
@@ -610,7 +631,7 @@ def test_cli_electric_charge_now_not_authenticated(tmp_auth_path):
     runner = CliRunner()
     result = runner.invoke(
         app,
-        ["--auth-file", str(tmp_auth_path), "electric", "charge-now"],
+        ["-j", "--auth-file", str(tmp_auth_path), "electric", "charge-now"],
     )
 
     assert result.exit_code == 1, result.output
@@ -634,6 +655,7 @@ def test_cli_electric_charge_now_api_error(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "electric",
@@ -664,6 +686,7 @@ def test_cli_electric_reserve_charge_api_error(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "electric",
@@ -695,6 +718,7 @@ def test_cli_electric_reserve_charge_invalid_time(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "electric",
@@ -729,6 +753,7 @@ def test_cli_electric_set_charging_time_api_error(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "electric",
@@ -757,7 +782,7 @@ def test_cli_electric_refresh_not_authenticated(tmp_auth_path):
     runner = CliRunner()
     result = runner.invoke(
         app,
-        ["--auth-file", str(tmp_auth_path), "electric", "refresh"],
+        ["-j", "--auth-file", str(tmp_auth_path), "electric", "refresh"],
     )
 
     assert result.exit_code == 1, result.output
@@ -776,6 +801,7 @@ def test_cli_electric_reserve_charge_not_authenticated(tmp_auth_path):
     result = runner.invoke(
         app,
         [
+            "-j",
             "--auth-file",
             str(tmp_auth_path),
             "electric",
@@ -803,6 +829,7 @@ def test_cli_electric_set_charging_time_not_authenticated(tmp_auth_path):
     result = runner.invoke(
         app,
         [
+            "-j",
             "--auth-file",
             str(tmp_auth_path),
             "electric",
@@ -832,6 +859,7 @@ def test_cli_electric_set_charging_time_invalid_time(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "electric",
@@ -866,6 +894,7 @@ def test_cli_electric_reserve_charge_with_explicit_start_end_type(valid_token_fi
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "electric",
@@ -902,7 +931,7 @@ def test_cli_electric_status_invalid_config(tmp_path):
     runner = CliRunner()
     result = runner.invoke(
         app,
-        ["--auth-file", str(bad_token_file), "electric", "status"],
+        ["-j", "--auth-file", str(bad_token_file), "electric", "status"],
     )
 
     assert result.exit_code == 1, result.output
@@ -929,6 +958,7 @@ def test_cli_electric_status_unknown_error(valid_token_file):
             result = runner.invoke(
                 app,
                 [
+                    "-j",
                     "--auth-file",
                     str(valid_token_file),
                     "electric",
@@ -962,6 +992,7 @@ def test_cli_electric_refresh_unknown_error(valid_token_file):
             result = runner.invoke(
                 app,
                 [
+                    "-j",
                     "--auth-file",
                     str(valid_token_file),
                     "electric",
@@ -995,6 +1026,7 @@ def test_cli_electric_charge_now_unknown_error(valid_token_file):
             result = runner.invoke(
                 app,
                 [
+                    "-j",
                     "--auth-file",
                     str(valid_token_file),
                     "electric",

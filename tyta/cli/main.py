@@ -48,6 +48,14 @@ def main(
             show_default=False,
         ),
     ] = None,
+    json_mode: Annotated[
+        bool,
+        typer.Option(
+            "--json",
+            "-j",
+            help="Output raw JSON envelope instead of human-readable format.",
+        ),
+    ] = False,
 ) -> None:
     """Toyota Connected Services CLI."""
     # Always remove default loguru handler first to suppress output
@@ -58,6 +66,7 @@ def main(
     _state["debug"] = debug
     _state["auth_file"] = auth_file
     _state["config_file"] = config_file
+    _state["json"] = json_mode
 
 
 def emit_output(data: dict, exit_code: int = 0) -> None:

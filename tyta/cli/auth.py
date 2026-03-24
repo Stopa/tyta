@@ -11,6 +11,7 @@ import sys
 import typer
 from loguru import logger
 
+from tyta.cli import render
 from tyta.core import auth as core_auth
 from tyta.core import envelope as env
 
@@ -21,21 +22,31 @@ app = typer.Typer(
 )
 
 
-def _get_debug() -> bool:
-    from tyta.cli.main import _get_state
+def _get_state() -> dict:
+    from tyta.cli.main import _get_state as _gs
 
+    return _gs()
+
+
+def _get_debug() -> bool:
     return _get_state().get("debug", False)
 
 
 def _get_auth_path_override() -> str | None:
-    from tyta.cli.main import _get_state
-
     return _get_state().get("auth_file")
 
 
-def _emit_and_exit(data: dict, exit_code: int = 0) -> None:
-    """Print JSON envelope and raise SystemExit directly."""
-    print(json.dumps(data, indent=2))
+def _is_json_mode() -> bool:
+    return _get_state().get("json", False)
+
+
+def _emit_and_exit(data: dict, exit_code: int = 0, command: str = "") -> None:
+    """Render envelope (human or JSON) and exit."""
+    json_mode = _is_json_mode()
+    if exit_code != 0:
+        render.render_error(data, json_mode)
+    else:
+        render.render_output(data, json_mode, command)
     sys.exit(exit_code)
 
 
@@ -95,7 +106,8 @@ def login() -> None:
                 "username": token_data["username"],
                 "expires_at": token_data["expires_at"],
             }
-        )
+        ),
+        command="auth login",
     )
 
 
@@ -116,9 +128,12 @@ def logout() -> None:
         return
 
     if deleted:
-        _emit_and_exit(env.ok({"message": "Logged out successfully."}))
+        _emit_and_exit(env.ok({"message": "Logged out successfully."}), command="auth logout")
     else:
-        _emit_and_exit(env.ok({"message": "Already logged out (no token file found)."}))
+        _emit_and_exit(
+            env.ok({"message": "Already logged out (no token file found)."}),
+            command="auth logout",
+        )
 
 
 @app.command("status")
@@ -137,4 +152,4 @@ def auth_status() -> None:
         _emit_and_exit(env.error("unknown_error", str(exc)), exit_code=1)
         return
 
-    _emit_and_exit(env.ok(result))
+    _emit_and_exit(env.ok(result), command="auth status")
