@@ -24,6 +24,7 @@ This table is the single source of truth for phase progress. Agents must update 
 | 5 | Trips & Remote Commands | complete | 3 | phases/phase-5-trips-remote.md | phase/5-trips-remote |
 | 6 | Polish | complete | 3, 4, 5 | phases/phase-6-polish.md | phase/6-polish |
 | 7 | CI/CD & Publishing | complete | 6 | phases/phase-7-cicd-publishing.md | phase/7-cicd-publishing |
+| 8 | Human-Readable Output | in progress | 7 | phases/phase-8-human-output.md | phase/8-human-output |
 
 **Status values:** `not started` | `in progress` | `awaiting review` | `complete` | `blocked`
 
