@@ -761,6 +761,50 @@ def test_cli_vehicles_features_not_authenticated(tmp_auth_path):
     assert data["error"]["code"] == "not_authenticated"
 
 
+def test_cli_vehicles_capabilities_api_error(valid_token_file):
+    """tyta vehicles capabilities returns api_error when API returns non-2xx."""
+    from typer.testing import CliRunner
+
+    from tyta.cli.main import app
+
+    runner = CliRunner()
+    with respx.mock:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=httpx.Response(500, text="Internal Server Error")
+        )
+        result = runner.invoke(
+            app,
+            ["-j", "--auth-file", str(valid_token_file), "vehicles", "capabilities"],
+        )
+
+    assert result.exit_code == 1, result.output
+    data = json.loads(result.output)
+    assert data["ok"] is False
+    assert data["error"]["code"] == "api_error"
+
+
+def test_cli_vehicles_features_api_error(valid_token_file):
+    """tyta vehicles features returns api_error when API returns non-2xx."""
+    from typer.testing import CliRunner
+
+    from tyta.cli.main import app
+
+    runner = CliRunner()
+    with respx.mock:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=httpx.Response(500, text="Internal Server Error")
+        )
+        result = runner.invoke(
+            app,
+            ["-j", "--auth-file", str(valid_token_file), "vehicles", "features"],
+        )
+
+    assert result.exit_code == 1, result.output
+    data = json.loads(result.output)
+    assert data["ok"] is False
+    assert data["error"]["code"] == "api_error"
+
+
 # ---------------------------------------------------------------------------
 # CLI: tyta vehicles subscriptions
 # ---------------------------------------------------------------------------

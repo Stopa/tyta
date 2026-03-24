@@ -268,6 +268,12 @@ async def _vehicles_capabilities(vin_flag: str | None, show_all: bool) -> None:
 
     try:
         vehicle = await core_vehicles.get_vehicle(client, vin)
+    except core_vehicles.VehicleNotFoundError as exc:
+        _emit_and_exit(env.error(exc.code, exc.message), exit_code=1)
+        return
+    except core_vehicles.NoVehiclesError as exc:
+        _emit_and_exit(env.error(exc.code, exc.message), exit_code=1)
+        return
     except ToyotaApiError as exc:
         if debug:
             import traceback
@@ -324,6 +330,12 @@ async def _vehicles_features(vin_flag: str | None, show_all: bool) -> None:
 
     try:
         vehicle = await core_vehicles.get_vehicle(client, vin)
+    except core_vehicles.VehicleNotFoundError as exc:
+        _emit_and_exit(env.error(exc.code, exc.message), exit_code=1)
+        return
+    except core_vehicles.NoVehiclesError as exc:
+        _emit_and_exit(env.error(exc.code, exc.message), exit_code=1)
+        return
     except ToyotaApiError as exc:
         if debug:
             import traceback
@@ -372,6 +384,12 @@ async def _vehicles_subscriptions(vin_flag: str | None) -> None:
 
     try:
         vehicle = await core_vehicles.get_vehicle(client, vin)
+    except core_vehicles.VehicleNotFoundError as exc:
+        _emit_and_exit(env.error(exc.code, exc.message), exit_code=1)
+        return
+    except core_vehicles.NoVehiclesError as exc:
+        _emit_and_exit(env.error(exc.code, exc.message), exit_code=1)
+        return
     except ToyotaApiError as exc:
         if debug:
             import traceback
