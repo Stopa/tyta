@@ -175,9 +175,7 @@ async def _electric_refresh(vin_flag: str | None) -> None:
     all_warnings = list(warnings) + [core_electric.EV_12V_WARNING]
     json_mode = _is_json_mode()
     if not json_mode:
-        # In human mode, emit 12V warning as bold yellow Panel to stderr via render module
-        render.render_12v_warning()
-        # Emit output without the 12V warning in the warnings list (already shown as panel)
+        # In human mode, delegate entirely to the renderer (which emits the 12V warning panel)
         render.render_output(
             env.ok({"vin": vin, **data}, warnings=warnings), json_mode, "electric refresh"
         )

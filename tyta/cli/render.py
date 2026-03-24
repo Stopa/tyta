@@ -18,7 +18,6 @@ from typing import Any
 from rich.console import Console
 from rich.panel import Panel
 from rich.table import Table
-from rich.text import Text
 
 _console = Console()
 _err_console = Console(stderr=True)
@@ -454,25 +453,6 @@ _RENDERERS["remote headlights on"] = _render_remote
 _RENDERERS["remote headlights off"] = _render_remote
 _RENDERERS["remote hazard on"] = _render_remote
 _RENDERERS["remote hazard off"] = _render_remote
-
-
-# ---------------------------------------------------------------------------
-# Utility: render 12V warning to stderr in human mode (called from electric CLI)
-# ---------------------------------------------------------------------------
-
-
-def render_12v_warning() -> None:
-    """Render the 12V battery warning panel to stderr."""
-    _err_console.print(
-        Panel(
-            Text(
-                "Frequent use of real-time EV status refresh drains the vehicle's 12V battery.",
-                style="bold yellow",
-            ),
-            title="[yellow]Warning[/yellow]",
-            border_style="yellow",
-        )
-    )
 
 
 # Expose console instances for use in tests
