@@ -1085,3 +1085,242 @@ def test_cli_climate_off_unknown_error(valid_token_file):
     data = json.loads(result.output)
     assert data["ok"] is False
     assert data["error"]["code"] == "unknown_error"
+
+
+# ---------------------------------------------------------------------------
+# Phase 13: Enhanced climate status/settings — new fields tests
+# ---------------------------------------------------------------------------
+
+
+def test_cli_climate_status_includes_current_temperature(valid_token_file):
+    """tyta climate status envelope includes currentTemperature field."""
+    from typer.testing import CliRunner
+
+    from tyta.cli.main import app
+
+    runner = CliRunner()
+    with respx.mock:
+        _mock_vehicle_list()
+        respx.get(f"{API_BASE_URL}/v1/global/remote/climate-status").mock(
+            return_value=httpx.Response(200, json=SAMPLE_CLIMATE_STATUS)
+        )
+        result = runner.invoke(
+            app,
+            [
+                "-j",
+                "--auth-file",
+                str(valid_token_file),
+                "climate",
+                "status",
+                "--vin",
+                "VIN1234567890",
+            ],
+        )
+
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.output)
+    assert data["ok"] is True
+    cs = data["data"]["climate_status"]
+    assert cs["currentTemperature"]["value"] == 22.0
+    assert cs["currentTemperature"]["unit"] == "C"
+
+
+def test_cli_climate_status_includes_target_temperature(valid_token_file):
+    """tyta climate status envelope includes targetTemperature field."""
+    from typer.testing import CliRunner
+
+    from tyta.cli.main import app
+
+    runner = CliRunner()
+    with respx.mock:
+        _mock_vehicle_list()
+        respx.get(f"{API_BASE_URL}/v1/global/remote/climate-status").mock(
+            return_value=httpx.Response(200, json=SAMPLE_CLIMATE_STATUS)
+        )
+        result = runner.invoke(
+            app,
+            [
+                "-j",
+                "--auth-file",
+                str(valid_token_file),
+                "climate",
+                "status",
+                "--vin",
+                "VIN1234567890",
+            ],
+        )
+
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.output)
+    cs = data["data"]["climate_status"]
+    assert cs["targetTemperature"]["value"] == 20.0
+
+
+def test_cli_climate_status_includes_started_at(valid_token_file):
+    """tyta climate status envelope includes startedAt field."""
+    from typer.testing import CliRunner
+
+    from tyta.cli.main import app
+
+    runner = CliRunner()
+    with respx.mock:
+        _mock_vehicle_list()
+        respx.get(f"{API_BASE_URL}/v1/global/remote/climate-status").mock(
+            return_value=httpx.Response(200, json=SAMPLE_CLIMATE_STATUS)
+        )
+        result = runner.invoke(
+            app,
+            [
+                "-j",
+                "--auth-file",
+                str(valid_token_file),
+                "climate",
+                "status",
+                "--vin",
+                "VIN1234567890",
+            ],
+        )
+
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.output)
+    cs = data["data"]["climate_status"]
+    assert "startedAt" in cs
+    assert cs["startedAt"] == "2026-03-23T10:00:00Z"
+
+
+def test_cli_climate_status_includes_duration(valid_token_file):
+    """tyta climate status envelope includes duration field."""
+    from typer.testing import CliRunner
+
+    from tyta.cli.main import app
+
+    runner = CliRunner()
+    with respx.mock:
+        _mock_vehicle_list()
+        respx.get(f"{API_BASE_URL}/v1/global/remote/climate-status").mock(
+            return_value=httpx.Response(200, json=SAMPLE_CLIMATE_STATUS)
+        )
+        result = runner.invoke(
+            app,
+            [
+                "-j",
+                "--auth-file",
+                str(valid_token_file),
+                "climate",
+                "status",
+                "--vin",
+                "VIN1234567890",
+            ],
+        )
+
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.output)
+    cs = data["data"]["climate_status"]
+    assert cs["duration"] == 600
+
+
+def test_cli_climate_status_includes_defoggers(valid_token_file):
+    """tyta climate status envelope includes front/rear defogger options."""
+    from typer.testing import CliRunner
+
+    from tyta.cli.main import app
+
+    runner = CliRunner()
+    with respx.mock:
+        _mock_vehicle_list()
+        respx.get(f"{API_BASE_URL}/v1/global/remote/climate-status").mock(
+            return_value=httpx.Response(200, json=SAMPLE_CLIMATE_STATUS)
+        )
+        result = runner.invoke(
+            app,
+            [
+                "-j",
+                "--auth-file",
+                str(valid_token_file),
+                "climate",
+                "status",
+                "--vin",
+                "VIN1234567890",
+            ],
+        )
+
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.output)
+    cs = data["data"]["climate_status"]
+    assert "options" in cs
+    assert "frontDefogger" in cs["options"]
+    assert "rearDefogger" in cs["options"]
+
+
+SAMPLE_CLIMATE_SETTINGS_WITH_AC_OPS = {
+    "status": "OK",
+    "payload": {
+        "temperature": 20.0,
+        "temperatureUnit": "C",
+        "settingsOn": True,
+        "maxTemp": 32.0,
+        "minTemp": 16.0,
+        "tempInterval": 0.5,
+        "acOperations": [
+            {
+                "categoryName": "defrost",
+                "categoryDisplayName": "Defrost",
+                "available": True,
+                "acParameters": [
+                    {
+                        "name": "frontDefrost",
+                        "displayName": "Front Defrost",
+                        "enabled": True,
+                        "available": True,
+                    },
+                    {
+                        "name": "rearDefrost",
+                        "displayName": "Rear Defrost",
+                        "enabled": False,
+                        "available": True,
+                    },
+                ],
+            }
+        ],
+    },
+}
+
+
+def test_cli_climate_settings_includes_ac_operations(valid_token_file):
+    """tyta climate settings envelope includes acOperations list."""
+    from typer.testing import CliRunner
+
+    from tyta.cli.main import app
+
+    runner = CliRunner()
+    with respx.mock:
+        _mock_vehicle_list()
+        respx.get(f"{API_BASE_URL}/v1/global/remote/climate-settings").mock(
+            return_value=httpx.Response(200, json=SAMPLE_CLIMATE_SETTINGS_WITH_AC_OPS)
+        )
+        result = runner.invoke(
+            app,
+            [
+                "-j",
+                "--auth-file",
+                str(valid_token_file),
+                "climate",
+                "settings",
+                "--vin",
+                "VIN1234567890",
+            ],
+        )
+
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.output)
+    cs = data["data"]["climate_settings"]
+    assert "acOperations" in cs
+    ops = cs["acOperations"]
+    assert len(ops) == 1
+    assert ops[0]["categoryName"] == "defrost"
+    params = ops[0]["acParameters"]
+    assert len(params) == 2
+    assert params[0]["name"] == "frontDefrost"
+    assert params[0]["enabled"] is True
+    assert params[1]["name"] == "rearDefrost"
+    assert params[1]["enabled"] is False
