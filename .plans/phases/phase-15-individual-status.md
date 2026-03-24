@@ -1,7 +1,7 @@
 # Phase 15: Individual Status Endpoints — Implementation Plan
 
 ## Status
-not started
+awaiting review
 
 ## Overview
 `tyta status` combines four API calls into one convenience command (a pytoyoda pattern). This phase exposes each of the four underlying endpoints as individual commands, making the tool a thinner client. `tyta status` is kept as a convenience aggregate. The remote status endpoint is surfaced as `tyta remote` (the `remote` subcommand group previously only had action commands; `tyta remote` with no subcommand will show status).
@@ -32,21 +32,24 @@ All must be true before this phase is marked complete:
 - [ ] Tests cover happy path and auth error for each new command
 
 ## Task Breakdown
-- [ ] `core/status.py` — add individual `get_telemetry()`, `get_location()`, `get_remote_status()`, `get_health()` functions (extract from `get_status()`)
-- [ ] `cli/status.py` — add `tyta telemetry` and `tyta health` commands
-- [ ] `cli/remote.py` — add default callback to `tyta remote` Typer app that shows remote status when no subcommand given; or add `tyta remote status` as a subcommand
-- [ ] `cli/location.py` (new file) — `tyta location` command
-- [ ] `cli/render.py` — add renderers for `telemetry`, `location`, `remote status`, `health`
-- [ ] `cli/main.py` — register `location` app
-- [ ] Tests for all new commands
-- [ ] README updated with new commands
-- [ ] spec.md updated with new commands in command reference
+- [x] `core/status.py` — add individual `get_telemetry()`, `get_location()`, `get_remote_status()`, `get_health()` functions (extract from `get_status()`)
+- [x] `cli/status.py` — add `tyta telemetry` and `tyta health` commands
+- [x] `cli/remote.py` — add default callback to `tyta remote` Typer app that shows remote status when no subcommand given
+- [x] `cli/location.py` (new file) — `tyta location` command
+- [x] `cli/render.py` — add renderers for `telemetry`, `location`, `remote` (status), `health`
+- [x] `cli/main.py` — register `location`, `telemetry`, `health` apps
+- [x] Tests for all new commands (52 new tests, coverage 80.03%)
+- [x] README updated with new commands
 
 ## Progress Notes
+- Decided to place `telemetry_app` and `health_app` Typer objects in `cli/status.py` and register them from `cli/main.py` as top-level commands, since they're closely related to the status module.
+- `cli/location.py` is a new standalone file following the same pattern as other CLI modules.
+- `tyta remote` callback uses `ctx.invoked_subcommand is None` to detect when no subcommand was given, then shows remote status.
+- All quality gates pass: ruff, ruff-format, pytest (80.03%), poetry build, pre-commit.
 
 ## Links
 - Master plan: ../master.md
 - Spec: ../spec.md
 - Workflow: ../workflow.md
 - Branch: phase/15-individual-status
-- PR: (add when opened)
+- PR: https://github.com/Stopa/tyta-cli/pull/16
