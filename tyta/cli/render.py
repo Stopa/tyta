@@ -610,8 +610,12 @@ def _render_config_show(data: dict, cfg: dict) -> None:  # noqa: ARG001
             str(config.get("default_vin")) if config.get("default_vin") else _EM_DASH,
             "(none)",
         ),
-        ("date_format", str(config.get("date_format", "human")), "human"),
-        ("distance_unit", str(config.get("distance_unit", "km")), "km"),
+        ("date_format", str(config.get("date_format", DEFAULT_DATE_FORMAT)), DEFAULT_DATE_FORMAT),
+        (
+            "distance_unit",
+            str(config.get("distance_unit", DEFAULT_DISTANCE_UNIT)),
+            DEFAULT_DISTANCE_UNIT,
+        ),
     ]
     for key, value, default in rows:
         table.add_row(key, value, default)
