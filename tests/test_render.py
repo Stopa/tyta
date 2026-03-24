@@ -266,6 +266,176 @@ class TestHumanModeElectric:
 
 
 # ---------------------------------------------------------------------------
+# Human mode — climate (Phase 13 enhancements)
+# ---------------------------------------------------------------------------
+
+
+class TestHumanModeClimateEnhanced:
+    def test_climate_status_shows_current_temp(self):
+        """Climate status renders current temperature."""
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "climate_status": {
+                    "status": True,
+                    "type": "AC",
+                    "currentTemperature": {
+                        "value": 22.0,
+                        "unit": "C",
+                        "timestamp": "2026-03-23T10:00:00Z",
+                    },
+                    "targetTemperature": {"value": 20.0, "unit": "C"},
+                    "startedAt": "2026-03-23T09:55:00Z",
+                    "duration": 10,
+                    "options": {"frontDefogger": False, "rearDefogger": True},
+                },
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "climate status")
+        assert "22.0" in stdout
+        assert "Current Temp" in stdout
+
+    def test_climate_status_shows_target_temp(self):
+        """Climate status renders target temperature."""
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "climate_status": {
+                    "status": True,
+                    "type": "AC",
+                    "currentTemperature": None,
+                    "targetTemperature": {"value": 20.0, "unit": "C"},
+                    "startedAt": None,
+                    "duration": None,
+                    "options": None,
+                },
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "climate status")
+        assert "20.0" in stdout
+        assert "Target Temp" in stdout
+
+    def test_climate_status_shows_started_at(self):
+        """Climate status renders started_at formatted timestamp."""
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "climate_status": {
+                    "status": True,
+                    "type": "AC",
+                    "currentTemperature": None,
+                    "targetTemperature": None,
+                    "startedAt": "2026-03-23T09:55:00Z",
+                    "duration": 15,
+                    "options": None,
+                },
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "climate status")
+        assert "Started At" in stdout
+        assert "23 Mar 2026" in stdout
+
+    def test_climate_status_shows_duration(self):
+        """Climate status renders duration in minutes."""
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "climate_status": {
+                    "status": True,
+                    "type": "AC",
+                    "currentTemperature": None,
+                    "targetTemperature": None,
+                    "startedAt": None,
+                    "duration": 15,
+                    "options": None,
+                },
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "climate status")
+        assert "15" in stdout
+        assert "Duration" in stdout
+
+    def test_climate_status_shows_defoggers(self):
+        """Climate status renders front and rear defogger state."""
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "climate_status": {
+                    "status": True,
+                    "type": "AC",
+                    "currentTemperature": None,
+                    "targetTemperature": None,
+                    "startedAt": None,
+                    "duration": None,
+                    "options": {"frontDefogger": False, "rearDefogger": True},
+                },
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "climate status")
+        assert "Front Defogger" in stdout
+        assert "Rear Defogger" in stdout
+        assert "On" in stdout
+
+    def test_climate_settings_shows_ac_operations(self):
+        """Climate settings renders AC operations panels."""
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "climate_settings": {
+                    "settingsOn": True,
+                    "temperature": 20.0,
+                    "temperatureUnit": "C",
+                    "minTemp": 16.0,
+                    "maxTemp": 32.0,
+                    "acOperations": [
+                        {
+                            "categoryName": "defrost",
+                            "categoryDisplayName": "Defrost",
+                            "available": True,
+                            "acParameters": [
+                                {
+                                    "name": "frontDefrost",
+                                    "displayName": "Front Defrost",
+                                    "enabled": True,
+                                    "available": True,
+                                },
+                                {
+                                    "name": "rearDefrost",
+                                    "displayName": "Rear Defrost",
+                                    "enabled": False,
+                                    "available": True,
+                                },
+                            ],
+                        }
+                    ],
+                },
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "climate settings")
+        assert "Defrost" in stdout
+        assert "Front Defrost" in stdout
+        assert "Rear Defrost" in stdout
+
+    def test_climate_settings_no_ac_operations(self):
+        """Climate settings renders without AC operations when list is empty."""
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "climate_settings": {
+                    "settingsOn": True,
+                    "temperature": 20.0,
+                    "temperatureUnit": "C",
+                    "minTemp": 16.0,
+                    "maxTemp": 32.0,
+                    "acOperations": [],
+                },
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "climate settings")
+        assert "Climate Settings" in stdout
+
+
+# ---------------------------------------------------------------------------
 # Human mode — status command (4 sections)
 # ---------------------------------------------------------------------------
 
@@ -299,6 +469,63 @@ class TestHumanModeStatus:
         )
         stdout, _ = _capture_render_output(envelope, "status")
         assert "Not available" in stdout
+
+    def test_status_shows_caution_count(self):
+        """Caution count from remote_status is rendered in the Lock Status panel."""
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "telemetry": None,
+                "location": None,
+                "remote_status": {
+                    "vehicleStatus": [],
+                    "cautionOverallCount": 3,
+                    "occurrenceDate": None,
+                },
+                "health": None,
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "status")
+        assert "3" in stdout
+        assert "Caution" in stdout
+
+    def test_status_shows_occurrence_date(self):
+        """Occurrence date from remote_status is rendered in the Lock Status panel."""
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "telemetry": None,
+                "location": None,
+                "remote_status": {
+                    "vehicleStatus": [],
+                    "cautionOverallCount": 0,
+                    "occurrenceDate": "2026-03-23T10:00:00Z",
+                },
+                "health": None,
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "status")
+        assert "Occurrence" in stdout
+        # Human format includes the date
+        assert "23 Mar 2026" in stdout
+
+    def test_status_occurrence_date_iso_format(self):
+        """Occurrence date respects iso date_format config."""
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "telemetry": None,
+                "location": None,
+                "remote_status": {
+                    "vehicleStatus": [],
+                    "cautionOverallCount": None,
+                    "occurrenceDate": "2026-03-23T10:00:00Z",
+                },
+                "health": None,
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "status", config={"date_format": "iso"})
+        assert "2026-03-23" in stdout
 
 
 # ---------------------------------------------------------------------------
@@ -541,3 +768,97 @@ class TestHumanModeRemote:
         envelope = env.ok({"status": "command_queued", "message": "Hazard Off command sent."})
         stdout, _ = _capture_render_output(envelope, "remote hazard off")
         assert len(stdout.strip()) > 0
+
+
+# ---------------------------------------------------------------------------
+# Human mode — vehicles capabilities / features / subscriptions
+# ---------------------------------------------------------------------------
+
+
+class TestHumanModeVehicleInfo:
+    def test_capabilities_true_only_shows_flags(self):
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "extended_capabilities": {"climateCapable": True, "hornCapable": False},
+                "remote_service_capabilities": {"dlockUnlockCapable": True},
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "vehicles capabilities")
+        assert "Hardware Capabilities" in stdout
+        assert "Remote Service Capabilities" in stdout
+        assert "climateCapable" in stdout
+
+    def test_capabilities_empty_shows_no_flags(self):
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "extended_capabilities": {},
+                "remote_service_capabilities": {},
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "vehicles capabilities")
+        assert "No flags" in stdout
+
+    def test_features_shows_flags(self):
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "features": {"recentTrip": True, "drivePulse": True},
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "vehicles features")
+        assert "Connected Services" in stdout
+        assert "recentTrip" in stdout
+
+    def test_features_empty(self):
+        envelope = env.ok({"vin": "VIN123", "features": {}})
+        stdout, _ = _capture_render_output(envelope, "vehicles features")
+        assert "No features" in stdout
+
+    def test_subscriptions_shows_table(self):
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "subscriptions": [
+                    {
+                        "productName": "Safety Connect",
+                        "status": "ACTIVE",
+                        "subscriptionStartDate": "2023-01-01",
+                        "subscriptionEndDate": "2024-01-01",
+                        "autoRenew": True,
+                        "subscriptionRemainingDays": 30,
+                    }
+                ],
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "vehicles subscriptions")
+        assert "Safety Connect" in stdout
+        assert "ACTIVE" in stdout
+
+    def test_subscriptions_empty(self):
+        envelope = env.ok({"vin": "VIN123", "subscriptions": []})
+        stdout, _ = _capture_render_output(envelope, "vehicles subscriptions")
+        assert "No subscriptions" in stdout
+
+    def test_subscriptions_date_formatting_human(self):
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "subscriptions": [
+                    {
+                        "productName": "Drive Connect",
+                        "status": "ACTIVE",
+                        "subscriptionStartDate": "2023-06-15",
+                        "subscriptionEndDate": "2024-06-15",
+                        "autoRenew": False,
+                        "subscriptionRemainingDays": 60,
+                    }
+                ],
+            }
+        )
+        stdout, _ = _capture_render_output(
+            envelope, "vehicles subscriptions", config={"date_format": "human"}
+        )
+        # human format for date "2023-06-15" → "15 Jun 2023, ..."
+        assert "Jun" in stdout or "2023" in stdout

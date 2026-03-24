@@ -12,6 +12,7 @@ from tyta.core.client import API_BASE_URL, ToyotaClient
 from tyta.core.vehicles import (
     NoVehiclesError,
     VehicleNotFoundError,
+    get_vehicle,
     list_vehicles,
     resolve_vin,
     set_default_vin,
@@ -433,3 +434,452 @@ def test_cli_vehicles_list_expired_token(expired_token_file):
     data = json.loads(result.output)
     assert data["ok"] is False
     assert data["error"]["code"] == "token_expired"
+
+
+# ---------------------------------------------------------------------------
+# Fixtures for new subcommands (capabilities / features / subscriptions)
+# ---------------------------------------------------------------------------
+
+SAMPLE_VEHICLE_FULL = {
+    **SAMPLE_VEHICLE,
+    "extendedCapabilities": {
+        "climateCapable": True,
+        "hornCapable": False,
+        "evBattery": True,
+    },
+    "remoteServiceCapabilities": {
+        "dlockUnlockCapable": True,
+        "hazardCapable": False,
+    },
+    "features": {
+        "recentTrip": True,
+        "drivePulse": True,
+        "wifi": False,
+    },
+    "subscriptions": [
+        {
+            "productName": "Safety Connect",
+            "status": "ACTIVE",
+            "subscriptionStartDate": "2023-01-01",
+            "subscriptionEndDate": "2024-01-01",
+            "autoRenew": True,
+            "subscriptionRemainingDays": 30,
+        }
+    ],
+}
+
+
+# ---------------------------------------------------------------------------
+# get_vehicle — core unit tests
+# ---------------------------------------------------------------------------
+
+
+async def test_get_vehicle_returns_correct_record(client):
+    """get_vehicle returns the matching vehicle dict."""
+    response = {"payload": [SAMPLE_VEHICLE_FULL], "status": "OK"}
+    with respx.mock:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=httpx.Response(200, json=response)
+        )
+        result = await get_vehicle(client, "VIN1234567890")
+    assert result["vin"] == "VIN1234567890"
+    assert "extendedCapabilities" in result
+
+
+async def test_get_vehicle_not_found_raises(client):
+    """get_vehicle raises VehicleNotFoundError for unknown VIN."""
+    response = {"payload": [SAMPLE_VEHICLE], "status": "OK"}
+    with respx.mock:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=httpx.Response(200, json=response)
+        )
+        with pytest.raises(VehicleNotFoundError):
+            await get_vehicle(client, "UNKNOWN_VIN")
+
+
+async def test_get_vehicle_no_vehicles_raises(client):
+    """get_vehicle raises NoVehiclesError when account has no vehicles."""
+    response = {"payload": [], "status": "OK"}
+    with respx.mock:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=httpx.Response(200, json=response)
+        )
+        with pytest.raises(NoVehiclesError):
+            await get_vehicle(client, "VIN1234567890")
+
+
+# ---------------------------------------------------------------------------
+# CLI: tyta vehicles capabilities
+# ---------------------------------------------------------------------------
+
+
+def test_cli_vehicles_capabilities_success(valid_token_file):
+    """tyta vehicles capabilities returns a valid success envelope with capability data."""
+    from typer.testing import CliRunner
+
+    from tyta.cli.main import app
+
+    runner = CliRunner()
+    with respx.mock:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=httpx.Response(
+                200, json={"payload": [SAMPLE_VEHICLE_FULL], "status": "OK"}
+            )
+        )
+        result = runner.invoke(
+            app,
+            [
+                "-j",
+                "--auth-file",
+                str(valid_token_file),
+                "vehicles",
+                "capabilities",
+                "--vin",
+                "VIN1234567890",
+            ],
+        )
+
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.output)
+    assert data["ok"] is True
+    assert data["data"]["vin"] == "VIN1234567890"
+    assert "extended_capabilities" in data["data"]
+    assert "remote_service_capabilities" in data["data"]
+
+
+def test_cli_vehicles_capabilities_filters_false_by_default(valid_token_file):
+    """tyta vehicles capabilities shows only true flags by default."""
+    from typer.testing import CliRunner
+
+    from tyta.cli.main import app
+
+    runner = CliRunner()
+    with respx.mock:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=httpx.Response(
+                200, json={"payload": [SAMPLE_VEHICLE_FULL], "status": "OK"}
+            )
+        )
+        result = runner.invoke(
+            app,
+            [
+                "-j",
+                "--auth-file",
+                str(valid_token_file),
+                "vehicles",
+                "capabilities",
+                "--vin",
+                "VIN1234567890",
+            ],
+        )
+
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.output)
+    ext = data["data"]["extended_capabilities"]
+    # hornCapable is False, should be filtered out
+    assert "hornCapable" not in ext
+    # climateCapable is True, should be present
+    assert ext.get("climateCapable") is True
+
+
+def test_cli_vehicles_capabilities_all_flag(valid_token_file):
+    """tyta vehicles capabilities --all shows all flags including false."""
+    from typer.testing import CliRunner
+
+    from tyta.cli.main import app
+
+    runner = CliRunner()
+    with respx.mock:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=httpx.Response(
+                200, json={"payload": [SAMPLE_VEHICLE_FULL], "status": "OK"}
+            )
+        )
+        result = runner.invoke(
+            app,
+            [
+                "-j",
+                "--auth-file",
+                str(valid_token_file),
+                "vehicles",
+                "capabilities",
+                "--vin",
+                "VIN1234567890",
+                "--all",
+            ],
+        )
+
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.output)
+    ext = data["data"]["extended_capabilities"]
+    # hornCapable is False, should be present when --all is used
+    assert "hornCapable" in ext
+    assert ext["hornCapable"] is False
+
+
+def test_cli_vehicles_capabilities_not_authenticated(tmp_auth_path):
+    """tyta vehicles capabilities returns not_authenticated when no token file."""
+    from typer.testing import CliRunner
+
+    from tyta.cli.main import app
+
+    runner = CliRunner()
+    result = runner.invoke(
+        app,
+        ["-j", "--auth-file", str(tmp_auth_path), "vehicles", "capabilities"],
+    )
+
+    assert result.exit_code == 1, result.output
+    data = json.loads(result.output)
+    assert data["ok"] is False
+    assert data["error"]["code"] == "not_authenticated"
+
+
+# ---------------------------------------------------------------------------
+# CLI: tyta vehicles features
+# ---------------------------------------------------------------------------
+
+
+def test_cli_vehicles_features_success(valid_token_file):
+    """tyta vehicles features returns a valid success envelope with features data."""
+    from typer.testing import CliRunner
+
+    from tyta.cli.main import app
+
+    runner = CliRunner()
+    with respx.mock:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=httpx.Response(
+                200, json={"payload": [SAMPLE_VEHICLE_FULL], "status": "OK"}
+            )
+        )
+        result = runner.invoke(
+            app,
+            [
+                "-j",
+                "--auth-file",
+                str(valid_token_file),
+                "vehicles",
+                "features",
+                "--vin",
+                "VIN1234567890",
+            ],
+        )
+
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.output)
+    assert data["ok"] is True
+    assert data["data"]["vin"] == "VIN1234567890"
+    assert "features" in data["data"]
+
+
+def test_cli_vehicles_features_filters_false_by_default(valid_token_file):
+    """tyta vehicles features shows only true flags by default."""
+    from typer.testing import CliRunner
+
+    from tyta.cli.main import app
+
+    runner = CliRunner()
+    with respx.mock:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=httpx.Response(
+                200, json={"payload": [SAMPLE_VEHICLE_FULL], "status": "OK"}
+            )
+        )
+        result = runner.invoke(
+            app,
+            [
+                "-j",
+                "--auth-file",
+                str(valid_token_file),
+                "vehicles",
+                "features",
+                "--vin",
+                "VIN1234567890",
+            ],
+        )
+
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.output)
+    features = data["data"]["features"]
+    # wifi is False, should be filtered out
+    assert "wifi" not in features
+    # recentTrip is True, should be present
+    assert features.get("recentTrip") is True
+
+
+def test_cli_vehicles_features_all_flag(valid_token_file):
+    """tyta vehicles features --all shows all flags including false."""
+    from typer.testing import CliRunner
+
+    from tyta.cli.main import app
+
+    runner = CliRunner()
+    with respx.mock:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=httpx.Response(
+                200, json={"payload": [SAMPLE_VEHICLE_FULL], "status": "OK"}
+            )
+        )
+        result = runner.invoke(
+            app,
+            [
+                "-j",
+                "--auth-file",
+                str(valid_token_file),
+                "vehicles",
+                "features",
+                "--vin",
+                "VIN1234567890",
+                "--all",
+            ],
+        )
+
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.output)
+    features = data["data"]["features"]
+    # wifi is False, should appear when --all is used
+    assert "wifi" in features
+    assert features["wifi"] is False
+
+
+def test_cli_vehicles_features_not_authenticated(tmp_auth_path):
+    """tyta vehicles features returns not_authenticated when no token file."""
+    from typer.testing import CliRunner
+
+    from tyta.cli.main import app
+
+    runner = CliRunner()
+    result = runner.invoke(
+        app,
+        ["-j", "--auth-file", str(tmp_auth_path), "vehicles", "features"],
+    )
+
+    assert result.exit_code == 1, result.output
+    data = json.loads(result.output)
+    assert data["ok"] is False
+    assert data["error"]["code"] == "not_authenticated"
+
+
+def test_cli_vehicles_capabilities_api_error(valid_token_file):
+    """tyta vehicles capabilities returns api_error when API returns non-2xx."""
+    from typer.testing import CliRunner
+
+    from tyta.cli.main import app
+
+    runner = CliRunner()
+    with respx.mock:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=httpx.Response(500, text="Internal Server Error")
+        )
+        result = runner.invoke(
+            app,
+            ["-j", "--auth-file", str(valid_token_file), "vehicles", "capabilities"],
+        )
+
+    assert result.exit_code == 1, result.output
+    data = json.loads(result.output)
+    assert data["ok"] is False
+    assert data["error"]["code"] == "api_error"
+
+
+def test_cli_vehicles_features_api_error(valid_token_file):
+    """tyta vehicles features returns api_error when API returns non-2xx."""
+    from typer.testing import CliRunner
+
+    from tyta.cli.main import app
+
+    runner = CliRunner()
+    with respx.mock:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=httpx.Response(500, text="Internal Server Error")
+        )
+        result = runner.invoke(
+            app,
+            ["-j", "--auth-file", str(valid_token_file), "vehicles", "features"],
+        )
+
+    assert result.exit_code == 1, result.output
+    data = json.loads(result.output)
+    assert data["ok"] is False
+    assert data["error"]["code"] == "api_error"
+
+
+# ---------------------------------------------------------------------------
+# CLI: tyta vehicles subscriptions
+# ---------------------------------------------------------------------------
+
+
+def test_cli_vehicles_subscriptions_success(valid_token_file):
+    """tyta vehicles subscriptions returns a valid success envelope with subscription data."""
+    from typer.testing import CliRunner
+
+    from tyta.cli.main import app
+
+    runner = CliRunner()
+    with respx.mock:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=httpx.Response(
+                200, json={"payload": [SAMPLE_VEHICLE_FULL], "status": "OK"}
+            )
+        )
+        result = runner.invoke(
+            app,
+            [
+                "-j",
+                "--auth-file",
+                str(valid_token_file),
+                "vehicles",
+                "subscriptions",
+                "--vin",
+                "VIN1234567890",
+            ],
+        )
+
+    assert result.exit_code == 0, result.output
+    data = json.loads(result.output)
+    assert data["ok"] is True
+    assert data["data"]["vin"] == "VIN1234567890"
+    assert "subscriptions" in data["data"]
+    assert len(data["data"]["subscriptions"]) == 1
+    assert data["data"]["subscriptions"][0]["productName"] == "Safety Connect"
+
+
+def test_cli_vehicles_subscriptions_not_authenticated(tmp_auth_path):
+    """tyta vehicles subscriptions returns not_authenticated when no token file."""
+    from typer.testing import CliRunner
+
+    from tyta.cli.main import app
+
+    runner = CliRunner()
+    result = runner.invoke(
+        app,
+        ["-j", "--auth-file", str(tmp_auth_path), "vehicles", "subscriptions"],
+    )
+
+    assert result.exit_code == 1, result.output
+    data = json.loads(result.output)
+    assert data["ok"] is False
+    assert data["error"]["code"] == "not_authenticated"
+
+
+def test_cli_vehicles_subscriptions_api_error(valid_token_file):
+    """tyta vehicles subscriptions returns api_error when API returns non-2xx."""
+    from typer.testing import CliRunner
+
+    from tyta.cli.main import app
+
+    runner = CliRunner()
+    with respx.mock:
+        respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
+            return_value=httpx.Response(500, text="Internal Server Error")
+        )
+        result = runner.invoke(
+            app,
+            ["-j", "--auth-file", str(valid_token_file), "vehicles", "subscriptions"],
+        )
+
+    assert result.exit_code == 1, result.output
+    data = json.loads(result.output)
+    assert data["ok"] is False
+    assert data["error"]["code"] == "api_error"

@@ -247,6 +247,105 @@ def _render_vehicles_use(data: dict, cfg: dict) -> None:  # noqa: ARG001
 _RENDERERS["vehicles use"] = _render_vehicles_use
 
 
+def _render_vehicles_capabilities(data: dict, cfg: dict) -> None:  # noqa: ARG001
+    """Render two panels: Hardware Capabilities and Remote Service Capabilities."""
+    vin = _val(data.get("vin"))
+    extended = data.get("extended_capabilities") or {}
+    remote = data.get("remote_service_capabilities") or {}
+
+    def _bool_table(flags: dict, title: str) -> None:
+        if not flags:
+            _console.print(Panel("No flags to display.", title=title, border_style="blue"))
+            return
+        t = Table(show_header=True, header_style="bold")
+        t.add_column("Capability")
+        t.add_column("Value")
+        for key, val in sorted(flags.items()):
+            val_str = (
+                "[green]Yes[/green]"
+                if val is True
+                else ("[red]No[/red]" if val is False else _val(val))
+            )
+            t.add_row(key, val_str)
+        _console.print(Panel(t, title=f"{title} — {vin}", border_style="blue"))
+
+    _bool_table(extended, "Hardware Capabilities")
+    _bool_table(remote, "Remote Service Capabilities")
+
+
+_RENDERERS["vehicles capabilities"] = _render_vehicles_capabilities
+
+
+def _render_vehicles_features(data: dict, cfg: dict) -> None:  # noqa: ARG001
+    """Render Connected Services features panel."""
+    vin = _val(data.get("vin"))
+    features = data.get("features") or {}
+
+    if not features:
+        _console.print(
+            Panel(
+                "No features to display.", title=f"Connected Services — {vin}", border_style="blue"
+            )
+        )
+        return
+
+    t = Table(show_header=True, header_style="bold")
+    t.add_column("Feature")
+    t.add_column("Value")
+    for key, val in sorted(features.items()):
+        val_str = (
+            "[green]Yes[/green]"
+            if val is True
+            else ("[red]No[/red]" if val is False else _val(val))
+        )
+        t.add_row(key, val_str)
+    _console.print(Panel(t, title=f"Connected Services — {vin}", border_style="blue"))
+
+
+_RENDERERS["vehicles features"] = _render_vehicles_features
+
+
+def _render_vehicles_subscriptions(data: dict, cfg: dict) -> None:
+    """Render subscriptions table."""
+    vin = _val(data.get("vin"))
+    subs = data.get("subscriptions") or []
+    date_fmt = _get_date_format(cfg)
+
+    if not subs:
+        _console.print(
+            Panel("No subscriptions found.", title=f"Subscriptions — {vin}", border_style="blue")
+        )
+        return
+
+    t = Table(title=f"Subscriptions — {vin}", show_header=True, header_style="bold")
+    t.add_column("Product")
+    t.add_column("Status")
+    t.add_column("Start")
+    t.add_column("End")
+    t.add_column("Auto-Renew")
+    t.add_column("Days Remaining")
+
+    for sub in subs:
+        product = _val(sub.get("productName") or sub.get("displayProductName"))
+        status = _val(sub.get("status"))
+        start_raw = sub.get("subscriptionStartDate")
+        end_raw = sub.get("subscriptionEndDate")
+        start_str = format_ts(str(start_raw), date_fmt) if start_raw else _EM_DASH
+        end_str = format_ts(str(end_raw), date_fmt) if end_raw else _EM_DASH
+        auto_renew = sub.get("autoRenew")
+        auto_renew_str = (
+            "Yes" if auto_renew is True else ("No" if auto_renew is False else _EM_DASH)
+        )
+        days_remaining = sub.get("subscriptionRemainingDays")
+        days_str = _val(days_remaining)
+        t.add_row(product, status, start_str, end_str, auto_renew_str, days_str)
+
+    _console.print(t)
+
+
+_RENDERERS["vehicles subscriptions"] = _render_vehicles_subscriptions
+
+
 def _fmt_quantity(q: dict | None) -> str:
     if not isinstance(q, dict):
         return _val(q)
@@ -311,7 +410,12 @@ def _render_status(data: dict, cfg: dict) -> None:
                 v.get("value", "").replace("carstatus_", "") for v in section.get("values") or []
             ]
             lock_rows.append((label, ", ".join(values)))
-    if not lock_rows:
+
+    # Caution count and occurrence date from remote_status
+    caution_count = remote.get("cautionOverallCount")
+    occurrence_date = remote.get("occurrenceDate")
+
+    if not lock_rows and caution_count is None and not occurrence_date:
         _console.print(Panel("Not available", title="Lock Status", border_style="blue"))
     else:
         t = Table(show_header=False, box=None, padding=(0, 1))
@@ -319,6 +423,10 @@ def _render_status(data: dict, cfg: dict) -> None:
         t.add_column("Value")
         for label, value in lock_rows:
             t.add_row(label, value)
+        if caution_count is not None:
+            t.add_row("Caution Count", str(caution_count))
+        if occurrence_date:
+            t.add_row("Occurrence Date", format_ts(occurrence_date, date_fmt))
         _console.print(Panel(t, title="Lock Status", border_style="blue"))
 
     # Health
@@ -405,7 +513,8 @@ _RENDERERS["electric reserve-charge"] = _render_electric_schedule
 _RENDERERS["electric set-charging-time"] = _render_electric_schedule
 
 
-def _render_climate_status(data: dict, cfg: dict) -> None:  # noqa: ARG001
+def _render_climate_status(data: dict, cfg: dict) -> None:
+    date_fmt = _get_date_format(cfg)
     cs = data.get("climate_status") or {}
     status_code = cs.get("status")
     running_str = "Yes" if status_code else ("No" if status_code is not None else _EM_DASH)
@@ -414,6 +523,49 @@ def _render_climate_status(data: dict, cfg: dict) -> None:  # noqa: ARG001
     t.add_column("Value")
     t.add_row("Running", running_str)
     t.add_row("Type", _val(cs.get("type")))
+
+    # Current temperature
+    curr_temp = cs.get("currentTemperature")
+    if curr_temp and isinstance(curr_temp, dict):
+        curr_val = curr_temp.get("value")
+        curr_unit = curr_temp.get("unit", "")
+        curr_ts = curr_temp.get("timestamp")
+        temp_str = f"{curr_val} \u00b0{curr_unit}" if curr_val is not None else _EM_DASH
+        if curr_ts:
+            temp_str += f" (as of {format_ts(curr_ts, date_fmt)})"
+        t.add_row("Current Temp", temp_str)
+    else:
+        t.add_row("Current Temp", _EM_DASH)
+
+    # Target temperature
+    target_temp = cs.get("targetTemperature")
+    if target_temp and isinstance(target_temp, dict):
+        tgt_val = target_temp.get("value")
+        tgt_unit = target_temp.get("unit", "")
+        tgt_str = f"{tgt_val} \u00b0{tgt_unit}" if tgt_val is not None else _EM_DASH
+        t.add_row("Target Temp", tgt_str)
+    else:
+        t.add_row("Target Temp", _EM_DASH)
+
+    # Started at
+    started_at = cs.get("startedAt")
+    t.add_row("Started At", format_ts(started_at, date_fmt) if started_at else _EM_DASH)
+
+    # Duration
+    duration = cs.get("duration")
+    t.add_row("Duration", f"{duration} min" if duration is not None else _EM_DASH)
+
+    # Defoggers
+    options = cs.get("options")
+    if options and isinstance(options, dict):
+        front = options.get("frontDefogger")
+        rear = options.get("rearDefogger")
+        t.add_row("Front Defogger", "On" if front else ("Off" if front is not None else _EM_DASH))
+        t.add_row("Rear Defogger", "On" if rear else ("Off" if rear is not None else _EM_DASH))
+    else:
+        t.add_row("Front Defogger", _EM_DASH)
+        t.add_row("Rear Defogger", _EM_DASH)
+
     _console.print(Panel(t, title="Climate Status", border_style="blue"))
 
 
@@ -426,19 +578,45 @@ def _render_climate_settings(data: dict, cfg: dict) -> None:  # noqa: ARG001
     on_str = "Yes" if settings_on else ("No" if settings_on is not None else _EM_DASH)
     temp = cs.get("temperature")
     unit = cs.get("temperatureUnit", "")
-    temp_str = f"{temp} °{unit}" if temp is not None else _EM_DASH
+    temp_str = f"{temp} \u00b0{unit}" if temp is not None else _EM_DASH
     t = Table(show_header=False, box=None, padding=(0, 1))
     t.add_column("Key", style="bold")
     t.add_column("Value")
     t.add_row("Settings On", on_str)
     t.add_row("Temperature", temp_str)
     t.add_row(
-        "Min Temp", f"{cs.get('minTemp')} °{unit}" if cs.get("minTemp") is not None else _EM_DASH
+        "Min Temp",
+        f"{cs.get('minTemp')} \u00b0{unit}" if cs.get("minTemp") is not None else _EM_DASH,
     )
     t.add_row(
-        "Max Temp", f"{cs.get('maxTemp')} °{unit}" if cs.get("maxTemp") is not None else _EM_DASH
+        "Max Temp",
+        f"{cs.get('maxTemp')} \u00b0{unit}" if cs.get("maxTemp") is not None else _EM_DASH,
     )
     _console.print(Panel(t, title="Climate Settings", border_style="blue"))
+
+    # AC operations — one panel per category
+    ac_ops = cs.get("acOperations") or []
+    for op in ac_ops:
+        if not isinstance(op, dict):
+            continue
+        category_name = op.get("categoryDisplayName") or op.get("categoryName") or "AC Operation"
+        params = op.get("acParameters") or []
+        if not params:
+            continue
+        param_table = Table(show_header=True, header_style="bold")
+        param_table.add_column("Parameter")
+        param_table.add_column("Enabled")
+        param_table.add_column("Available")
+        for param in params:
+            if not isinstance(param, dict):
+                continue
+            name = param.get("displayName") or param.get("name") or _EM_DASH
+            enabled = param.get("enabled")
+            available = param.get("available")
+            enabled_str = "Yes" if enabled else ("No" if enabled is not None else _EM_DASH)
+            available_str = "Yes" if available else ("No" if available is not None else _EM_DASH)
+            param_table.add_row(name, enabled_str, available_str)
+        _console.print(Panel(param_table, title=f"AC: {category_name}", border_style="cyan"))
 
 
 _RENDERERS["climate settings"] = _render_climate_settings
