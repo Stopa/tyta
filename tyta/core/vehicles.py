@@ -5,8 +5,8 @@ from __future__ import annotations
 import os
 from typing import Any
 
-from mytoyota.core.client import ToyotaClient
-from mytoyota.core.config import load_config, save_config
+from tyta.core.client import ToyotaClient
+from tyta.core.config import load_config, save_config
 
 # ---------------------------------------------------------------------------
 # Endpoint constants

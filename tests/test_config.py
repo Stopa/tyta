@@ -1,4 +1,4 @@
-"""Tests for mytoyota.core.config."""
+"""Tests for tyta.core.config."""
 
 from __future__ import annotations
 
@@ -7,14 +7,14 @@ from pathlib import Path
 
 import pytest
 
-from mytoyota.core.config import get_config_path, load_config, save_config
+from tyta.core.config import get_config_path, load_config, save_config
 
 
 class TestGetConfigPath:
     def test_returns_default_when_no_override(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv("TOYOTA_CONFIG_FILE", raising=False)
         path = get_config_path()
-        assert path == Path.home() / ".config" / "mytoyota-cli" / "config.json"
+        assert path == Path.home() / ".config" / "tyta-cli" / "config.json"
 
     def test_uses_env_var(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         monkeypatch.setenv("TOYOTA_CONFIG_FILE", str(tmp_path / "my_config.json"))

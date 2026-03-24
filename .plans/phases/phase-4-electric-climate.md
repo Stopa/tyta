@@ -4,7 +4,7 @@
 awaiting review
 
 ## Overview
-This phase implements all `toyota electric` and `toyota climate` commands.
+This phase implements all `tyta electric` and `tyta climate` commands.
 Electric commands cover: status, refresh (with 12V warning), charge-now, reserve-charge, set-charging-time.
 Climate commands cover: status, settings, set (read-modify-write), on, off.
 
@@ -14,15 +14,15 @@ Climate commands cover: status, settings, set (read-modify-write), on, off.
 ## Acceptance Criteria
 All must be true before this phase is marked complete:
 - [x] All quality gates pass (see Step 4 in master.md)
-- [x] `toyota electric status` returns correct envelope with EV battery/charging data
-- [x] `toyota electric refresh` always includes 12V battery warning in `warnings`
-- [x] `toyota electric charge-now` returns command_queued envelope
-- [x] `toyota electric reserve-charge` with --day/--start accepts schedule and returns command_queued
-- [x] `toyota electric set-charging-time` with --day/--start accepts schedule and returns command_queued
-- [x] `toyota climate status` returns climate status envelope
-- [x] `toyota climate settings` returns climate settings envelope
-- [x] `toyota climate set` uses read-modify-write (fetch current, apply flags, PUT back)
-- [x] `toyota climate on` and `toyota climate off` return command_queued envelopes
+- [x] `tyta electric status` returns correct envelope with EV battery/charging data
+- [x] `tyta electric refresh` always includes 12V battery warning in `warnings`
+- [x] `tyta electric charge-now` returns command_queued envelope
+- [x] `tyta electric reserve-charge` with --day/--start accepts schedule and returns command_queued
+- [x] `tyta electric set-charging-time` with --day/--start accepts schedule and returns command_queued
+- [x] `tyta climate status` returns climate status envelope
+- [x] `tyta climate settings` returns climate settings envelope
+- [x] `tyta climate set` uses read-modify-write (fetch current, apply flags, PUT back)
+- [x] `tyta climate on` and `tyta climate off` return command_queued envelopes
 - [x] `--on` and `--off` on `climate set` are mutually exclusive (Typer rejects both)
 - [x] `--charge-type` defaults to `startOnly`; `startEnd` required when `--end` is provided
 
@@ -59,7 +59,7 @@ All must be true before this phase is marked complete:
 - Spec: ../spec.md
 - Workflow: ../workflow.md
 - Branch: phase/4-electric-climate
-- PR: https://github.com/Stopa/mytoyota-cli/pull/4
+- PR: https://github.com/Stopa/tyta-cli/pull/4
 
 ## Final Notes
 - All 4 quality gates pass: ruff check, ruff format, pytest (81% coverage, 211 tests), poetry build

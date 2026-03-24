@@ -1,4 +1,4 @@
-"""toyota trips subcommands: list, summary."""
+"""tyta trips subcommands: list, summary."""
 
 from __future__ import annotations
 
@@ -10,11 +10,11 @@ from typing import Annotated
 
 import typer
 
-from mytoyota.core import auth as core_auth
-from mytoyota.core import envelope as env
-from mytoyota.core import trips as core_trips
-from mytoyota.core import vehicles as core_vehicles
-from mytoyota.core.client import ToyotaApiError, ToyotaClient
+from tyta.core import auth as core_auth
+from tyta.core import envelope as env
+from tyta.core import trips as core_trips
+from tyta.core import vehicles as core_vehicles
+from tyta.core.client import ToyotaApiError, ToyotaClient
 
 app = typer.Typer(
     name="trips",
@@ -24,7 +24,7 @@ app = typer.Typer(
 
 
 def _get_state() -> dict:
-    from mytoyota.cli.main import _get_state as _gs
+    from tyta.cli.main import _get_state as _gs
 
     return _gs()
 

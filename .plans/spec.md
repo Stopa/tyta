@@ -1,12 +1,12 @@
-# mytoyota-cli — Specification
+# tyta-cli — Specification
 
 ## Overview
 
-`mytoyota-cli` is a Python CLI tool that communicates directly with the Toyota Connected Services API (EU only). It reimplements the HTTP layer rather than wrapping `pytoyoda`, enabling a clean, ergonomic design without internal coupling to a third-party library.
+`tyta-cli` is a Python CLI tool that communicates directly with the Toyota Connected Services API (EU only). It reimplements the HTTP layer rather than wrapping `pytoyoda`, enabling a clean, ergonomic design without internal coupling to a third-party library.
 
-- CLI invocation: `toyota`
-- Package name: `mytoyota-cli`
-- Python module: `mytoyota`
+- CLI invocation: `tyta`
+- Package name: `tyta-cli`
+- Python module: `tyta`
 - Python version: `>=3.10,<4.0`
 
 ---
@@ -128,7 +128,7 @@ The `../pytoyoda/pytoyoda/` directory is the authoritative reference for the Toy
 
 ### 1. No pytoyoda dependency
 
-`mytoyota-cli` reimplements the HTTP client directly. `pytoyoda` is not a dependency. This eliminates coupling to internal implementation details (`_TOKEN_CACHE`, `vehicle._api`, `@property` vs `@computed_field` serialization issues) that made wrapping it awkward for a CLI.
+`tyta-cli` reimplements the HTTP client directly. `pytoyoda` is not a dependency. This eliminates coupling to internal implementation details (`_TOKEN_CACHE`, `vehicle._api`, `@property` vs `@computed_field` serialization issues) that made wrapping it awkward for a CLI.
 
 The `pytoyoda` directory at `../pytoyoda/` serves as the authoritative **reference implementation** — read its source to understand API endpoints, request shapes, and response models. Do not import from it.
 
@@ -137,7 +137,7 @@ The `pytoyoda` directory at `../pytoyoda/` serves as the authoritative **referen
 Three layers — `core/` is reusable by a future MCP server:
 
 ```
-mytoyota/
+tyta/
 ├── core/    # Business logic: auth, HTTP client, vehicle ops, output formatting
 ├── cli/     # Typer commands — thin wrappers over core/
 └── mcp/     # Future MCP server interface (not implemented in v1)
@@ -171,7 +171,7 @@ Internally builds headers via `_prepare_headers()`, makes `httpx.AsyncClient` re
      → 4xx response → refresh token is expired; go to step 4
 4. Refresh token expired:
      a. TOYOTA_USERNAME + TOYOTA_PASSWORD both in env → full auth flow → write tokens → proceed
-     b. Otherwise → fail with token_expired (direct user to run `toyota auth login`)
+     b. Otherwise → fail with token_expired (direct user to run `tyta auth login`)
 ```
 
 Refresh token expiry is detected by a failed refresh request (4xx), not by a stored field. There is no `refresh_token_expires_at` in the token file — do not add one.
@@ -182,7 +182,7 @@ Step 4a enables headless environments (CI, LLM agents) to remain authenticated p
 
 | Mechanism | Value |
 |---|---|
-| Default path | `~/.config/mytoyota-cli/auth.json` |
+| Default path | `~/.config/tyta-cli/auth.json` |
 | Override env var | `TOYOTA_AUTH_FILE` |
 | Override CLI flag | `--auth-file` (global) |
 
@@ -208,7 +208,7 @@ Token file schema:
 
 | Mechanism | Value |
 |---|---|
-| Default path | `~/.config/mytoyota-cli/config.json` |
+| Default path | `~/.config/tyta-cli/config.json` |
 | Override env var | `TOYOTA_CONFIG_FILE` |
 | Override CLI flag | `--config-file` (global) |
 
@@ -225,16 +225,16 @@ Resolution order for all vehicle commands:
 
 1. `--vin` flag on the command
 2. `TOYOTA_VIN` environment variable
-3. `default_vin` from config file (set via `toyota vehicles use <vin>`)
+3. `default_vin` from config file (set via `tyta vehicles use <vin>`)
 4. Auto-select if the account has exactly one vehicle — emit as a warning in the response envelope
 
-`toyota vehicles use <vin>` validates the VIN against the API before writing to config.
+`tyta vehicles use <vin>` validates the VIN against the API before writing to config.
 
 VIN resolution is implemented once in `core/vehicles.py` and used by all per-vehicle commands.
 
 ### 8. Non-Interactive Auth
 
-`toyota auth login` supports non-interactive mode via environment variables:
+`tyta auth login` supports non-interactive mode via environment variables:
 
 | Env Var | Description |
 |---|---|
@@ -273,7 +273,7 @@ All output is **indented JSON** (`json.dumps(..., indent=2)`). No plain-text mod
   "ok": false,
   "error": {
     "code": "not_authenticated",
-    "message": "Not authenticated. Run `toyota auth login`."
+    "message": "Not authenticated. Run `tyta auth login`."
   }
 }
 ```
@@ -317,7 +317,7 @@ A top-level exception handler in `cli/main.py` must catch all unhandled exceptio
 | Token expired (detected before API call) | `token_expired` | |
 | `ToyotaApiError` (non-2xx response) | `api_error` | |
 | `json.JSONDecodeError` (token/config file) | `invalid_config` | |
-| Invalid username format | `invalid_input` | Only on `toyota auth login` |
+| Invalid username format | `invalid_input` | Only on `tyta auth login` |
 | Any other exception | `unknown_error` | |
 
 ### 10. Async Boundary
@@ -353,7 +353,7 @@ Example response:
 }
 ```
 
-**EV realtime refresh warning:** `toyota electric refresh` must always include this warning:
+**EV realtime refresh warning:** `tyta electric refresh` must always include this warning:
 ```json
 {
   "warnings": ["Frequent use of real-time EV status refresh drains the vehicle's 12V battery."]
@@ -383,13 +383,13 @@ def main(debug: bool = False, ...):
 ### 14. Packaging & Distribution
 
 - Managed with **Poetry**
-- Primary install method: **pipx** (`pipx install mytoyota-cli`)
+- Primary install method: **pipx** (`pipx install tyta-cli`)
 - Entry point declared in `pyproject.toml`:
   ```toml
   [project.scripts]
-  toyota = "mytoyota.cli.main:app"
+  tyta = "tyta.cli.main:app"
   ```
-- Published to PyPI under `mytoyota-cli`
+- Published to PyPI under `tyta-cli`
 - Development install: `pipx install --editable .`
 
 ---
@@ -423,8 +423,8 @@ No other runtime dependencies. stdlib covers `json`, `asyncio`, `getpass`, `path
 ## Project Structure
 
 ```
-mytoyota-cli/
-├── mytoyota/
+tyta-cli/
+├── tyta/
 │   ├── __init__.py
 │   ├── core/
 │   │   ├── __init__.py
@@ -441,13 +441,13 @@ mytoyota-cli/
 │   └── cli/
 │       ├── __init__.py
 │       ├── main.py          # Root Typer app, global options, exception handler
-│       ├── auth.py          # `toyota auth` subcommands
-│       ├── vehicles.py      # `toyota vehicles` subcommands
-│       ├── status.py        # `toyota status` command
-│       ├── electric.py      # `toyota electric` subcommands
-│       ├── climate.py       # `toyota climate` subcommands
-│       ├── trips.py         # `toyota trips` subcommands
-│       └── remote.py        # `toyota remote` subcommands
+│       ├── auth.py          # `tyta auth` subcommands
+│       ├── vehicles.py      # `tyta vehicles` subcommands
+│       ├── status.py        # `tyta status` command
+│       ├── electric.py      # `tyta electric` subcommands
+│       ├── climate.py       # `tyta climate` subcommands
+│       ├── trips.py         # `tyta trips` subcommands
+│       └── remote.py        # `tyta remote` subcommands
 ├── tests/
 │   ├── conftest.py
 │   ├── test_auth.py
@@ -475,19 +475,19 @@ mytoyota-cli/
 
 | Option | Env Var | Default | Description |
 |---|---|---|---|
-| `--auth-file` | `TOYOTA_AUTH_FILE` | `~/.config/mytoyota-cli/auth.json` | Path to token file |
-| `--config-file` | `TOYOTA_CONFIG_FILE` | `~/.config/mytoyota-cli/config.json` | Path to config file |
+| `--auth-file` | `TOYOTA_AUTH_FILE` | `~/.config/tyta-cli/auth.json` | Path to token file |
+| `--config-file` | `TOYOTA_CONFIG_FILE` | `~/.config/tyta-cli/config.json` | Path to config file |
 | `--debug` | — | off | Enable debug logs to stderr |
 
 ### Auth
 
 ```
-toyota auth login     # Prompt for credentials, run OAuth, persist tokens
-toyota auth logout    # Delete token file
-toyota auth status    # Show auth state and token expiry
+tyta auth login     # Prompt for credentials, run OAuth, persist tokens
+tyta auth logout    # Delete token file
+tyta auth status    # Show auth state and token expiry
 ```
 
-`toyota auth status` data shape:
+`tyta auth status` data shape:
 ```json
 {
   "authenticated": true,
@@ -501,8 +501,8 @@ toyota auth status    # Show auth state and token expiry
 ### Vehicles
 
 ```
-toyota vehicles list          # List all vehicles linked to account
-toyota vehicles use <vin>     # Set default VIN in config (validates against API)
+tyta vehicles list          # List all vehicles linked to account
+tyta vehicles use <vin>     # Set default VIN in config (validates against API)
 ```
 
 ### Per-Vehicle Commands
@@ -510,38 +510,38 @@ toyota vehicles use <vin>     # Set default VIN in config (validates against API
 All commands below accept an optional `--vin` flag. VIN resolution order: `--vin` > `TOYOTA_VIN` env var > config default > single-vehicle auto-select.
 
 ```
-toyota status
+tyta status
 
-toyota electric status
-toyota electric refresh                                       # warns about 12V drain
-toyota electric charge-now
-toyota electric reserve-charge --day <DAY> --start HH:MM [--end HH:MM] [--charge-type startOnly|startEnd]
+tyta electric status
+tyta electric refresh                                       # warns about 12V drain
+tyta electric charge-now
+tyta electric reserve-charge --day <DAY> --start HH:MM [--end HH:MM] [--charge-type startOnly|startEnd]
                                # --day: uppercase weekday name e.g. MONDAY, TUESDAY, WEDNESDAY...
                                # --start / --end: 24h time as HH:MM e.g. 07:30
                                # --charge-type defaults to startOnly; startEnd required if --end is provided
-toyota electric set-charging-time --day <DAY> --start HH:MM [--end HH:MM] [--charge-type startOnly|startEnd]
+tyta electric set-charging-time --day <DAY> --start HH:MM [--end HH:MM] [--charge-type startOnly|startEnd]
                                   # same argument conventions as reserve-charge
 
-toyota climate status
-toyota climate settings
-toyota climate set [--temperature FLOAT] [--unit C|F] [--on | --off]
+tyta climate status
+tyta climate settings
+tyta climate set [--temperature FLOAT] [--unit C|F] [--on | --off]
                   # --on and --off are mutually exclusive; passing both is a usage error
                   # all flags are optional; omitting --on/--off leaves the on/off state unchanged
-toyota climate on
-toyota climate off
+tyta climate on
+tyta climate off
 
-toyota trips list [--from DATE] [--to DATE] [--routes]       # default: last 30 days; DATE format: YYYY-MM-DD
+tyta trips list [--from DATE] [--to DATE] [--routes]       # default: last 30 days; DATE format: YYYY-MM-DD
                                                               # --routes: include per-trip route geometry in response
-toyota trips summary [--period day|week|month|year]          # default: month
+tyta trips summary [--period day|week|month|year]          # default: month
 
-toyota remote lock
-toyota remote unlock
-toyota remote horn
-toyota remote headlights on   # headlights and hazard are Typer subcommand groups:
-toyota remote headlights off  #   `headlights` is a nested app with `on` and `off` as subcommands,
-toyota remote hazard on       #   not a single command with a positional argument
-toyota remote hazard off
-toyota remote find            # Flash lights + sound horn to locate the vehicle; returns command_queued envelope
+tyta remote lock
+tyta remote unlock
+tyta remote horn
+tyta remote headlights on   # headlights and hazard are Typer subcommand groups:
+tyta remote headlights off  #   `headlights` is a nested app with `on` and `off` as subcommands,
+tyta remote hazard on       #   not a single command with a positional argument
+tyta remote hazard off
+tyta remote find            # Flash lights + sound horn to locate the vehicle; returns command_queued envelope
 ```
 
 ---
@@ -551,23 +551,23 @@ toyota remote find            # Flash lights + sound horn to locate the vehicle;
 ### Phase 1 — Foundation
 
 **Work items:**
-- [ ] `git init`, `git remote add origin https://github.com/Stopa/mytoyota-cli`
+- [ ] `git init`, `git remote add origin https://github.com/Stopa/tyta-cli`
 - [ ] `.gitignore` covering at minimum: `__pycache__/`, `*.pyc`, `*.pyo`, `.venv/`, `dist/`, `build/`, `*.egg-info/`, `.pytest_cache/`, `.ruff_cache/`, `.coverage`, `htmlcov/`, `.env`, `.DS_Store`
 - [ ] Commit `.plans/` directory
 - [ ] `.pre-commit-config.yaml` — ruff + codespell hooks; run `pre-commit install` so hooks are active from Phase 1 onward
 - [ ] `pyproject.toml` with Poetry, entry point, all dependencies (include `asyncio_mode = "auto"` under `[tool.pytest.ini_options]`)
-- [ ] Package skeleton: `mytoyota/`, `mytoyota/core/`, `mytoyota/cli/`, `tests/`
+- [ ] Package skeleton: `tyta/`, `tyta/core/`, `tyta/cli/`, `tests/`
 - [ ] `core/envelope.py` — `ok()`, `error()` helpers
 - [ ] `core/auth.py` — full token lifecycle: load, validate, refresh, full re-auth, save, `auth login/logout/status`
 - [ ] `core/config.py` — config load/save, path resolution
 - [ ] `cli/main.py` — root Typer app, global callback (loguru suppression, debug flag, path resolution), top-level exception handler
-- [ ] `cli/auth.py` — `toyota auth login/logout/status`
+- [ ] `cli/auth.py` — `tyta auth login/logout/status`
 - [ ] Tests for `core/auth.py` and `core/config.py`
 
 **Acceptance criteria:**
-- [ ] `toyota auth login` prompts for credentials and writes token file
-- [ ] `toyota auth login` works non-interactively when `TOYOTA_USERNAME`/`TOYOTA_PASSWORD` are set
-- [ ] `toyota auth status` shows expiry; `toyota auth logout` deletes token file
+- [ ] `tyta auth login` prompts for credentials and writes token file
+- [ ] `tyta auth login` works non-interactively when `TOYOTA_USERNAME`/`TOYOTA_PASSWORD` are set
+- [ ] `tyta auth status` shows expiry; `tyta auth logout` deletes token file
 - [ ] Token file is created with permissions `600`
 - [ ] All error paths emit valid JSON envelopes
 - [ ] `ruff check .` passes
@@ -594,15 +594,15 @@ toyota remote find            # Flash lights + sound horn to locate the vehicle;
 
 **Work items:**
 - [ ] `core/vehicles.py` — `list_vehicles()`, VIN resolution logic (all 4 paths); filter out `None` entries from the vehicle list API response before any processing (the API may return null entries when a VIN is missing)
-- [ ] `cli/vehicles.py` — `toyota vehicles list/use`
+- [ ] `cli/vehicles.py` — `tyta vehicles list/use`
 - [ ] `core/status.py` — `get_status()` (dashboard, location, lock, health)
-- [ ] `cli/status.py` — `toyota status`
+- [ ] `cli/status.py` — `tyta status`
 - [ ] Tests: VIN resolution order (all 4 paths), warning on auto-select, status output shape
 
 **Acceptance criteria:**
-- [ ] `toyota vehicles list` lists account vehicles
-- [ ] `toyota vehicles use <vin>` validates against API and persists VIN
-- [ ] `toyota status` returns dashboard/location/lock/health envelope
+- [ ] `tyta vehicles list` lists account vehicles
+- [ ] `tyta vehicles use <vin>` validates against API and persists VIN
+- [ ] `tyta status` returns dashboard/location/lock/health envelope
 - [ ] VIN resolution follows the documented 4-step order, with warning on auto-select
 - [ ] All 4 quality gates pass
 
@@ -611,14 +611,14 @@ toyota remote find            # Flash lights + sound horn to locate the vehicle;
 **Before starting:** read `../pytoyoda/pytoyoda/api.py` (electric and climate endpoints), `../pytoyoda/pytoyoda/models/endpoints/electric.py`, `climate.py`, and `../pytoyoda/pytoyoda/models/electric_status.py`, `climate.py`.
 
 **Work items:**
-- [ ] `core/electric.py` + `cli/electric.py` — all `toyota electric` commands
-- [ ] `core/climate.py` + `cli/climate.py` — all `toyota climate` commands
+- [ ] `core/electric.py` + `cli/electric.py` — all `tyta electric` commands
+- [ ] `core/climate.py` + `cli/climate.py` — all `tyta climate` commands
 - [ ] `climate set` uses read-modify-write: fetch current settings, apply user flags, POST back
 - [ ] `electric refresh` always emits 12V battery warning
 - [ ] Tests for electric and climate
 
 **Acceptance criteria:**
-- [ ] All `toyota electric` and `toyota climate` commands return correct envelopes
+- [ ] All `tyta electric` and `tyta climate` commands return correct envelopes
 - [ ] `electric refresh` always includes 12V warning
 - [ ] All 4 quality gates pass
 
@@ -639,7 +639,7 @@ toyota remote find            # Flash lights + sound horn to locate the vehicle;
 - [ ] Tests for trips and remote
 
 **Acceptance criteria:**
-- [ ] All `toyota trips` and `toyota remote` commands return correct envelopes
+- [ ] All `tyta trips` and `tyta remote` commands return correct envelopes
 - [ ] Remote commands return `command_queued` status, not a confirmed execution
 - [ ] `--wait` flag is not implemented and not accepted by any remote command
 - [ ] All 4 quality gates pass
@@ -680,7 +680,7 @@ toyota remote find            # Flash lights + sound horn to locate the vehicle;
 - **EV realtime refresh always emits a 12V battery warning** in `warnings`.
 - **Single-vehicle auto-select emits a warning** — it does not silently proceed.
 - **File permissions:** call `os.chmod(path, 0o600)` after **every** token file write (create and update). Do not rely on umask or assume permissions are preserved when overwriting.
-- **`toyota vehicles use` validates against the API** before writing to config.
+- **`tyta vehicles use` validates against the API** before writing to config.
 - **`--wait` flag is reserved** on remote commands for future polling — do not implement in v1 but do not reuse the name.
 - **Brand:** Toyota only (hardcoded `brand = "T"`). Lexus support is future work — do not add a `--brand` flag in v1.
 - **Region:** EU only. If Toyota adds region support, surface a `--region` global option.

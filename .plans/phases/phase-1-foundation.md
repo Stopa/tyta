@@ -14,14 +14,14 @@ None — this is the first phase.
 ## Acceptance Criteria
 All must be true before this phase is marked complete:
 - [x] All quality gates pass (see Step 4 in master.md)
-- [x] `toyota auth login` prompts for credentials and writes token file
-- [x] `toyota auth login` works non-interactively when `TOYOTA_USERNAME`/`TOYOTA_PASSWORD` are set
-- [x] `toyota auth status` shows expiry; `toyota auth logout` deletes token file
+- [x] `tyta auth login` prompts for credentials and writes token file
+- [x] `tyta auth login` works non-interactively when `TOYOTA_USERNAME`/`TOYOTA_PASSWORD` are set
+- [x] `tyta auth status` shows expiry; `tyta auth logout` deletes token file
 - [x] Token file is created with permissions `600`
 - [x] All error paths emit valid JSON envelopes
 - [x] `ruff check .` passes
 - [x] `ruff format --check .` passes
-- [x] `pytest --cov=mytoyota --cov-fail-under=80` passes (86.58% coverage, 68 tests)
+- [x] `pytest --cov=tyta --cov-fail-under=80` passes (86.58% coverage, 68 tests)
 - [x] `poetry build` succeeds
 
 ## Task Breakdown
@@ -30,12 +30,12 @@ All must be true before this phase is marked complete:
 - [x] `.plans/` committed
 - [x] `.pre-commit-config.yaml` — ruff + codespell hooks
 - [x] `pyproject.toml` with Poetry, entry point, all dependencies
-- [x] Package skeleton: `mytoyota/`, `mytoyota/core/`, `mytoyota/cli/`, `tests/`
+- [x] Package skeleton: `tyta/`, `tyta/core/`, `tyta/cli/`, `tests/`
 - [x] `core/envelope.py` — `ok()`, `error()` helpers
 - [x] `core/auth.py` — full token lifecycle
 - [x] `core/config.py` — config load/save, path resolution
 - [x] `cli/main.py` — root Typer app, global callback, exception handler
-- [x] `cli/auth.py` — `toyota auth login/logout/status`
+- [x] `cli/auth.py` — `tyta auth login/logout/status`
 - [x] Tests for `core/auth.py` and `core/config.py`
 
 ## Progress Notes

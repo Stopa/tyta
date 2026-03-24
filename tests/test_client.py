@@ -10,7 +10,7 @@ import pytest
 import respx
 from httpx import Response
 
-from mytoyota.core.client import (
+from tyta.core.client import (
     API_BASE_URL,
     API_KEY,
     CLIENT_VERSION,

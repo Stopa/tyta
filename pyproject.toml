@@ -1,5 +1,5 @@
 [project]
-name = "mytoyota-cli"
+name = "tyta-cli"
 version = "0.1.0"
 description = "CLI tool for Toyota Connected Services (EU)"
 authors = [{ name = "Stepan Bolotnikov" }]
@@ -15,10 +15,10 @@ dependencies = [
 ]
 
 [project.scripts]
-toyota = "mytoyota.cli.main:app"
+tyta = "tyta.cli.main:app"
 
 [tool.poetry]
-packages = [{ include = "mytoyota" }]
+packages = [{ include = "tyta" }]
 
 [tool.poetry.group.dev.dependencies]
 pytest = ">=8.0"

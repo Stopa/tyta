@@ -8,8 +8,8 @@ import httpx
 import pytest
 import respx
 
-from mytoyota.core.client import API_BASE_URL, ToyotaClient
-from mytoyota.core.climate import (
+from tyta.core.client import API_BASE_URL, ToyotaClient
+from tyta.core.climate import (
     get_climate_settings,
     get_climate_status,
     send_climate_off,
@@ -215,10 +215,10 @@ def _mock_vehicle_list():
 
 
 def test_cli_climate_status_success(valid_token_file):
-    """toyota climate status returns ok envelope with climate status data."""
+    """tyta climate status returns ok envelope with climate status data."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -246,10 +246,10 @@ def test_cli_climate_status_success(valid_token_file):
 
 
 def test_cli_climate_settings_success(valid_token_file):
-    """toyota climate settings returns ok envelope with climate settings data."""
+    """tyta climate settings returns ok envelope with climate settings data."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -276,10 +276,10 @@ def test_cli_climate_settings_success(valid_token_file):
 
 
 def test_cli_climate_set_temperature(valid_token_file):
-    """toyota climate set --temperature applies read-modify-write."""
+    """tyta climate set --temperature applies read-modify-write."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -311,10 +311,10 @@ def test_cli_climate_set_temperature(valid_token_file):
 
 
 def test_cli_climate_set_on(valid_token_file):
-    """toyota climate set --on updates settingsOn to True."""
+    """tyta climate set --on updates settingsOn to True."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -346,10 +346,10 @@ def test_cli_climate_set_on(valid_token_file):
 
 
 def test_cli_climate_set_off(valid_token_file):
-    """toyota climate set --off updates settingsOn to False."""
+    """tyta climate set --off updates settingsOn to False."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -381,10 +381,10 @@ def test_cli_climate_set_off(valid_token_file):
 
 
 def test_cli_climate_set_on_and_off_mutually_exclusive(valid_token_file):
-    """toyota climate set --on --off returns usage error (exit code 2)."""
+    """tyta climate set --on --off returns usage error (exit code 2)."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     result = runner.invoke(
@@ -405,10 +405,10 @@ def test_cli_climate_set_on_and_off_mutually_exclusive(valid_token_file):
 
 
 def test_cli_climate_on_returns_queued(valid_token_file):
-    """toyota climate on returns command_queued envelope."""
+    """tyta climate on returns command_queued envelope."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -435,10 +435,10 @@ def test_cli_climate_on_returns_queued(valid_token_file):
 
 
 def test_cli_climate_off_returns_queued(valid_token_file):
-    """toyota climate off returns command_queued envelope."""
+    """tyta climate off returns command_queued envelope."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -465,10 +465,10 @@ def test_cli_climate_off_returns_queued(valid_token_file):
 
 
 def test_cli_climate_status_not_authenticated(tmp_auth_path):
-    """toyota climate status returns not_authenticated when no token file."""
+    """tyta climate status returns not_authenticated when no token file."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     result = runner.invoke(
@@ -483,10 +483,10 @@ def test_cli_climate_status_not_authenticated(tmp_auth_path):
 
 
 def test_cli_climate_status_api_error(valid_token_file):
-    """toyota climate status returns api_error when endpoint fails."""
+    """tyta climate status returns api_error when endpoint fails."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -513,10 +513,10 @@ def test_cli_climate_status_api_error(valid_token_file):
 
 
 def test_cli_climate_set_unit(valid_token_file):
-    """toyota climate set --unit changes temperatureUnit."""
+    """tyta climate set --unit changes temperatureUnit."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -549,16 +549,16 @@ def test_cli_climate_set_unit(valid_token_file):
 
 
 def test_cli_climate_status_token_expired(expired_token_file):
-    """toyota climate status returns token_expired when tokens are expired."""
+    """tyta climate status returns token_expired when tokens are expired."""
     from unittest.mock import patch
 
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
-    from mytoyota.core.auth import TokenExpiredError
+    from tyta.cli.main import app
+    from tyta.core.auth import TokenExpiredError
 
     runner = CliRunner()
-    with patch("mytoyota.core.auth.get_valid_token", side_effect=TokenExpiredError()):
+    with patch("tyta.core.auth.get_valid_token", side_effect=TokenExpiredError()):
         result = runner.invoke(app, ["--auth-file", str(expired_token_file), "climate", "status"])
 
     assert result.exit_code == 1, result.output
@@ -568,10 +568,10 @@ def test_cli_climate_status_token_expired(expired_token_file):
 
 
 def test_cli_climate_status_no_vehicles(valid_token_file):
-    """toyota climate status returns no_vehicles when account has no linked vehicles."""
+    """tyta climate status returns no_vehicles when account has no linked vehicles."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -587,10 +587,10 @@ def test_cli_climate_status_no_vehicles(valid_token_file):
 
 
 def test_cli_climate_status_vehicle_not_found(valid_token_file):
-    """toyota climate status returns vehicle_not_found for unknown VIN."""
+    """tyta climate status returns vehicle_not_found for unknown VIN."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -616,10 +616,10 @@ def test_cli_climate_status_vehicle_not_found(valid_token_file):
 
 
 def test_cli_climate_status_vin_resolution_api_error(valid_token_file):
-    """toyota climate status returns api_error when vehicles endpoint fails."""
+    """tyta climate status returns api_error when vehicles endpoint fails."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -645,10 +645,10 @@ def test_cli_climate_status_vin_resolution_api_error(valid_token_file):
 
 
 def test_cli_climate_settings_not_authenticated(tmp_auth_path):
-    """toyota climate settings returns not_authenticated when no token file."""
+    """tyta climate settings returns not_authenticated when no token file."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     result = runner.invoke(
@@ -663,10 +663,10 @@ def test_cli_climate_settings_not_authenticated(tmp_auth_path):
 
 
 def test_cli_climate_settings_api_error(valid_token_file):
-    """toyota climate settings returns api_error when settings endpoint fails."""
+    """tyta climate settings returns api_error when settings endpoint fails."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -693,10 +693,10 @@ def test_cli_climate_settings_api_error(valid_token_file):
 
 
 def test_cli_climate_set_not_authenticated(tmp_auth_path):
-    """toyota climate set returns not_authenticated when no token file."""
+    """tyta climate set returns not_authenticated when no token file."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     result = runner.invoke(
@@ -711,10 +711,10 @@ def test_cli_climate_set_not_authenticated(tmp_auth_path):
 
 
 def test_cli_climate_set_api_error(valid_token_file):
-    """toyota climate set returns api_error when settings GET endpoint fails."""
+    """tyta climate set returns api_error when settings GET endpoint fails."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -743,10 +743,10 @@ def test_cli_climate_set_api_error(valid_token_file):
 
 
 def test_cli_climate_on_not_authenticated(tmp_auth_path):
-    """toyota climate on returns not_authenticated when no token file."""
+    """tyta climate on returns not_authenticated when no token file."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     result = runner.invoke(
@@ -761,10 +761,10 @@ def test_cli_climate_on_not_authenticated(tmp_auth_path):
 
 
 def test_cli_climate_on_api_error(valid_token_file):
-    """toyota climate on returns api_error when climate control endpoint fails."""
+    """tyta climate on returns api_error when climate control endpoint fails."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -791,10 +791,10 @@ def test_cli_climate_on_api_error(valid_token_file):
 
 
 def test_cli_climate_off_not_authenticated(tmp_auth_path):
-    """toyota climate off returns not_authenticated when no token file."""
+    """tyta climate off returns not_authenticated when no token file."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     result = runner.invoke(
@@ -809,10 +809,10 @@ def test_cli_climate_off_not_authenticated(tmp_auth_path):
 
 
 def test_cli_climate_off_api_error(valid_token_file):
-    """toyota climate off returns api_error when climate control endpoint fails."""
+    """tyta climate off returns api_error when climate control endpoint fails."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -839,10 +839,10 @@ def test_cli_climate_off_api_error(valid_token_file):
 
 
 def test_cli_climate_set_auto_select_warning(valid_token_file):
-    """toyota climate set without VIN emits warning when auto-selecting single vehicle."""
+    """tyta climate set without VIN emits warning when auto-selecting single vehicle."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -874,10 +874,10 @@ def test_cli_climate_set_auto_select_warning(valid_token_file):
 
 
 def test_cli_climate_status_invalid_config(tmp_path):
-    """toyota climate status returns invalid_config for malformed token file."""
+    """tyta climate status returns invalid_config for malformed token file."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     bad_token_file = tmp_path / "auth.json"
     bad_token_file.write_text("not valid json {{{")
@@ -895,18 +895,18 @@ def test_cli_climate_status_invalid_config(tmp_path):
 
 
 def test_cli_climate_status_unknown_error(valid_token_file):
-    """toyota climate status returns unknown_error for unexpected exceptions."""
+    """tyta climate status returns unknown_error for unexpected exceptions."""
     from unittest.mock import patch
 
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
         _mock_vehicle_list()
         with patch(
-            "mytoyota.core.climate.get_climate_status",
+            "tyta.core.climate.get_climate_status",
             side_effect=RuntimeError("unexpected"),
         ):
             result = runner.invoke(
@@ -928,18 +928,18 @@ def test_cli_climate_status_unknown_error(valid_token_file):
 
 
 def test_cli_climate_settings_unknown_error(valid_token_file):
-    """toyota climate settings returns unknown_error for unexpected exceptions."""
+    """tyta climate settings returns unknown_error for unexpected exceptions."""
     from unittest.mock import patch
 
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
         _mock_vehicle_list()
         with patch(
-            "mytoyota.core.climate.get_climate_settings",
+            "tyta.core.climate.get_climate_settings",
             side_effect=RuntimeError("unexpected"),
         ):
             result = runner.invoke(
@@ -961,18 +961,18 @@ def test_cli_climate_settings_unknown_error(valid_token_file):
 
 
 def test_cli_climate_set_unknown_error(valid_token_file):
-    """toyota climate set returns unknown_error for unexpected exceptions."""
+    """tyta climate set returns unknown_error for unexpected exceptions."""
     from unittest.mock import patch
 
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
         _mock_vehicle_list()
         with patch(
-            "mytoyota.core.climate.update_climate_settings",
+            "tyta.core.climate.update_climate_settings",
             side_effect=RuntimeError("unexpected"),
         ):
             result = runner.invoke(
@@ -996,18 +996,18 @@ def test_cli_climate_set_unknown_error(valid_token_file):
 
 
 def test_cli_climate_on_unknown_error(valid_token_file):
-    """toyota climate on returns unknown_error for unexpected exceptions."""
+    """tyta climate on returns unknown_error for unexpected exceptions."""
     from unittest.mock import patch
 
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
         _mock_vehicle_list()
         with patch(
-            "mytoyota.core.climate.send_climate_on",
+            "tyta.core.climate.send_climate_on",
             side_effect=RuntimeError("unexpected"),
         ):
             result = runner.invoke(
@@ -1029,18 +1029,18 @@ def test_cli_climate_on_unknown_error(valid_token_file):
 
 
 def test_cli_climate_off_unknown_error(valid_token_file):
-    """toyota climate off returns unknown_error for unexpected exceptions."""
+    """tyta climate off returns unknown_error for unexpected exceptions."""
     from unittest.mock import patch
 
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
         _mock_vehicle_list()
         with patch(
-            "mytoyota.core.climate.send_climate_off",
+            "tyta.core.climate.send_climate_off",
             side_effect=RuntimeError("unexpected"),
         ):
             result = runner.invoke(

@@ -9,7 +9,7 @@ from typing import Annotated
 import typer
 from loguru import logger
 
-from mytoyota.core import envelope as env
+from tyta.core import envelope as env
 
 app = typer.Typer(
     name="toyota",
@@ -91,13 +91,13 @@ def emit_error(code: str, message: str, debug: bool = False) -> None:
 
 # Import and register sub-apps after defining the root app to avoid circular imports
 def _register_subapps() -> None:
-    from mytoyota.cli import auth as auth_cli
-    from mytoyota.cli import climate as climate_cli
-    from mytoyota.cli import electric as electric_cli
-    from mytoyota.cli import remote as remote_cli
-    from mytoyota.cli import status as status_cli
-    from mytoyota.cli import trips as trips_cli
-    from mytoyota.cli import vehicles as vehicles_cli
+    from tyta.cli import auth as auth_cli
+    from tyta.cli import climate as climate_cli
+    from tyta.cli import electric as electric_cli
+    from tyta.cli import remote as remote_cli
+    from tyta.cli import status as status_cli
+    from tyta.cli import trips as trips_cli
+    from tyta.cli import vehicles as vehicles_cli
 
     app.add_typer(auth_cli.app, name="auth")
     app.add_typer(vehicles_cli.app, name="vehicles")

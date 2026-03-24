@@ -1,8 +1,8 @@
-# mytoyota-cli — Master Plan
+# tyta-cli — Master Plan
 
 ## Overview
 
-`mytoyota-cli` is a Python CLI tool that communicates directly with the Toyota Connected Services API. CLI invocation: `toyota`. Package: `mytoyota-cli`. Module: `mytoyota`.
+`tyta-cli` is a Python CLI tool that communicates directly with the Toyota Connected Services API. CLI invocation: `tyta`. Package: `tyta-cli`. Module: `tyta`.
 
 **Reference documents:**
 - [spec.md](spec.md) — what to build: Toyota API reference, architectural decisions, project structure, command reference
@@ -40,7 +40,7 @@ The following must be in place on the machine before any agent is spawned. These
 - [ ] `poetry` installed (`pip install poetry` or via system package manager)
 - [ ] Python `>=3.10` available on `PATH`
 - [ ] `pre-commit` installed (`pip install pre-commit`)
-- [ ] `../pytoyoda/` directory present relative to `mytoyota-cli/` — this is the API reference; agents will not proceed without it
+- [ ] `../pytoyoda/` directory present relative to `tyta-cli/` — this is the API reference; agents will not proceed without it
 
 The orchestrator should verify these before spawning Phase 1.
 
@@ -53,12 +53,12 @@ This section is for the **orchestrating agent** coordinating the overall impleme
 ### Agent Types and Starting Prompts
 
 **Implementing agent** — claims and builds one specific phase. Start with:
-> "You are implementing mytoyota-cli. Read `.plans/master.md` and follow the Agent Workflow to claim and complete **Phase N: \<Name\>**. The project root is `mytoyota-cli/`."
+> "You are implementing tyta-cli. Read `.plans/master.md` and follow the Agent Workflow to claim and complete **Phase N: \<Name\>**. The project root is `tyta-cli/`."
 
 Always pass the explicit phase number — never ask the agent to self-select. This prevents race conditions when multiple agents are running in parallel.
 
 **Review agent** — reviews one PR. Start with:
-> "You are reviewing a mytoyota-cli PR. PR number: `<N>`. Read `.plans/review.md` and complete the review."
+> "You are reviewing a tyta-cli PR. PR number: `<N>`. Read `.plans/review.md` and complete the review."
 
 ### Orchestration Loop
 
@@ -127,16 +127,16 @@ Commit this change directly to `main`. Since you will be working in a worktree, 
 
 ```bash
 # From inside the worktree, edit and commit master.md via the main checkout:
-git -C ../mytoyota-cli add .plans/master.md
-git -C ../mytoyota-cli commit -m "chore: mark phase N as in progress"
-git -C ../mytoyota-cli push
+git -C ../tyta-cli add .plans/master.md
+git -C ../tyta-cli commit -m "chore: mark phase N as in progress"
+git -C ../tyta-cli push
 ```
 
 ### Step 3 — Set up the worktree and phase plan
 
 Create a git worktree from the project root:
 ```bash
-git worktree add ../mytoyota-cli-phase-N phase/<N>-<short-name>
+git worktree add ../tyta-cli-phase-N phase/<N>-<short-name>
 ```
 
 Create the phase plan at `.plans/phases/phase-<N>-<short-name>.md` using the Phase Plan Template below. Read [spec.md](spec.md) for the technical details of the phase. Read [workflow.md](workflow.md) for engineering conventions. Commit the phase plan to the phase branch.
@@ -147,9 +147,9 @@ Create the phase plan at `.plans/phases/phase-<N>-<short-name>.md` using the Pha
 
 Phase 1 cannot follow the standard workflow above because no git repository exists yet. Use this flow instead:
 
-1. Work directly in the `mytoyota-cli/` directory (no worktree)
+1. Work directly in the `tyta-cli/` directory (no worktree)
 2. `git init && git checkout -b main`
-3. `git remote add origin https://github.com/Stopa/mytoyota-cli`
+3. `git remote add origin https://github.com/Stopa/tyta-cli`
 4. Do all Phase 1 implementation work
 5. Before the first commit, create the phase plan at `.plans/phases/phase-1-foundation.md` and ensure `.plans/` will be committed
 6. Commit all work to `main` directly (no separate branch, no PR)
@@ -173,7 +173,7 @@ Record the PR URL in the phase plan under **Links**.
 Before considering a phase complete, all of the following must pass:
 1. `ruff check .`
 2. `ruff format --check .`
-3. `pytest --cov=mytoyota --cov-fail-under=80`
+3. `pytest --cov=tyta --cov-fail-under=80`
 4. `poetry build`
 5. Pre-commit hooks pass on all committed files
 
@@ -197,9 +197,9 @@ A human must resolve the blocker before the phase can resume. Once resolved, set
 3. Update the Phase Status Overview table on `main`: set **Status** to `awaiting review`
 4. Commit and push from the main project directory:
    ```bash
-   git -C ../mytoyota-cli add .plans/master.md
-   git -C ../mytoyota-cli commit -m "chore: mark phase N as awaiting review"
-   git -C ../mytoyota-cli push
+   git -C ../tyta-cli add .plans/master.md
+   git -C ../tyta-cli commit -m "chore: mark phase N as awaiting review"
+   git -C ../tyta-cli push
    ```
 5. Stop — a review agent will take it from here
 
@@ -218,9 +218,9 @@ Once the PR is approved by the review agent and merged by a human, the review ag
 - Set **Status** to `complete`
 - Commit directly to `main`:
   ```bash
-  git -C ../mytoyota-cli add .plans/master.md
-  git -C ../mytoyota-cli commit -m "chore: mark phase N as complete"
-  git -C ../mytoyota-cli push
+  git -C ../tyta-cli add .plans/master.md
+  git -C ../tyta-cli commit -m "chore: mark phase N as complete"
+  git -C ../tyta-cli push
   ```
 
 ---

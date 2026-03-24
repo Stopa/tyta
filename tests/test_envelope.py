@@ -1,8 +1,8 @@
-"""Tests for mytoyota.core.envelope."""
+"""Tests for tyta.core.envelope."""
 
 from __future__ import annotations
 
-from mytoyota.core.envelope import error, ok
+from tyta.core.envelope import error, ok
 
 
 class TestOk:

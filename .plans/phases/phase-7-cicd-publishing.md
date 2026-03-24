@@ -31,11 +31,11 @@ All must be true before this phase is marked complete:
 These steps must be completed by a human before the first release:
 
 1. Create a PyPI account at https://pypi.org and enable 2FA
-2. Reserve the `mytoyota-cli` package name on PyPI (publish a `0.0.1` placeholder if needed)
-3. On PyPI: navigate to the `mytoyota-cli` package → Publishing → Add trusted publisher
+2. Reserve the `tyta-cli` package name on PyPI (publish a `0.0.1` placeholder if needed)
+3. On PyPI: navigate to the `tyta-cli` package → Publishing → Add trusted publisher
    - Provider: GitHub Actions
    - GitHub org/user: `Stopa`
-   - Repository: `mytoyota-cli`
+   - Repository: `tyta-cli`
    - Workflow filename: `publish.yml`
    - Environment name: (leave blank)
 4. The `publish.yml` workflow will then be able to publish to PyPI without storing any API tokens

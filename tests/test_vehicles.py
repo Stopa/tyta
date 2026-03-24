@@ -8,8 +8,8 @@ import httpx
 import pytest
 import respx
 
-from mytoyota.core.client import API_BASE_URL, ToyotaClient
-from mytoyota.core.vehicles import (
+from tyta.core.client import API_BASE_URL, ToyotaClient
+from tyta.core.vehicles import (
     NoVehiclesError,
     VehicleNotFoundError,
     list_vehicles,
@@ -241,10 +241,10 @@ async def test_set_default_vin_invalid_vin_raises(client, one_vehicle_response, 
 
 
 def test_cli_vehicles_list_success(valid_token_file):
-    """toyota vehicles list returns a valid success envelope."""
+    """tyta vehicles list returns a valid success envelope."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -261,10 +261,10 @@ def test_cli_vehicles_list_success(valid_token_file):
 
 
 def test_cli_vehicles_use_sets_default(valid_token_file, tmp_path):
-    """toyota vehicles use <vin> validates and persists VIN to config."""
+    """tyta vehicles use <vin> validates and persists VIN to config."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     config_file = tmp_path / "config.json"
     runner = CliRunner()
@@ -293,10 +293,10 @@ def test_cli_vehicles_use_sets_default(valid_token_file, tmp_path):
 
 
 def test_cli_vehicles_use_invalid_vin(valid_token_file):
-    """toyota vehicles use with unknown VIN returns vehicle_not_found error."""
+    """tyta vehicles use with unknown VIN returns vehicle_not_found error."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -315,10 +315,10 @@ def test_cli_vehicles_use_invalid_vin(valid_token_file):
 
 
 def test_cli_vehicles_list_not_authenticated(tmp_auth_path):
-    """toyota vehicles list returns not_authenticated when no token file."""
+    """tyta vehicles list returns not_authenticated when no token file."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     result = runner.invoke(app, ["--auth-file", str(tmp_auth_path), "vehicles", "list"])
@@ -330,10 +330,10 @@ def test_cli_vehicles_list_not_authenticated(tmp_auth_path):
 
 
 def test_cli_vehicles_list_api_error(valid_token_file):
-    """toyota vehicles list returns api_error when API returns non-2xx."""
+    """tyta vehicles list returns api_error when API returns non-2xx."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -349,10 +349,10 @@ def test_cli_vehicles_list_api_error(valid_token_file):
 
 
 def test_cli_vehicles_use_not_authenticated(tmp_auth_path):
-    """toyota vehicles use returns not_authenticated when no token file."""
+    """tyta vehicles use returns not_authenticated when no token file."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     result = runner.invoke(
@@ -366,10 +366,10 @@ def test_cli_vehicles_use_not_authenticated(tmp_auth_path):
 
 
 def test_cli_vehicles_use_api_error(valid_token_file):
-    """toyota vehicles use returns api_error when API returns non-2xx."""
+    """tyta vehicles use returns api_error when API returns non-2xx."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -388,10 +388,10 @@ def test_cli_vehicles_use_api_error(valid_token_file):
 
 
 def test_cli_vehicles_use_no_vehicles(valid_token_file):
-    """toyota vehicles use returns no_vehicles when account has no vehicles."""
+    """tyta vehicles use returns no_vehicles when account has no vehicles."""
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     runner = CliRunner()
     with respx.mock:
@@ -410,16 +410,16 @@ def test_cli_vehicles_use_no_vehicles(valid_token_file):
 
 
 def test_cli_vehicles_list_expired_token(expired_token_file):
-    """toyota vehicles list returns token_expired when token is expired and no refresh possible."""
+    """tyta vehicles list returns token_expired when token is expired and no refresh possible."""
     from unittest.mock import patch
 
     from typer.testing import CliRunner
 
-    from mytoyota.cli.main import app
-    from mytoyota.core.auth import TokenExpiredError
+    from tyta.cli.main import app
+    from tyta.core.auth import TokenExpiredError
 
     runner = CliRunner()
-    with patch("mytoyota.core.auth.get_valid_token", side_effect=TokenExpiredError()):
+    with patch("tyta.core.auth.get_valid_token", side_effect=TokenExpiredError()):
         result = runner.invoke(app, ["--auth-file", str(expired_token_file), "vehicles", "list"])
 
     assert result.exit_code == 1, result.output

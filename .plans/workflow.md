@@ -1,8 +1,8 @@
-# mytoyota-cli — Development Workflow
+# tyta-cli — Development Workflow
 
 ## Repository Setup
 
-- GitHub remote: `https://github.com/Stopa/mytoyota-cli` (already created)
+- GitHub remote: `https://github.com/Stopa/tyta-cli` (already created)
 - `main` is the stable branch — only receives merges from completed, tested phase branches
 - All development happens in **separate git worktrees on separate branches**, one per phase
 
@@ -13,8 +13,8 @@
 Each phase maps to one branch and one worktree:
 
 ```bash
-git worktree add ../mytoyota-cli-phase-1 phase/1-foundation
-git worktree add ../mytoyota-cli-phase-2 phase/2-http-client
+git worktree add ../tyta-cli-phase-1 phase/1-foundation
+git worktree add ../tyta-cli-phase-2 phase/2-http-client
 # etc.
 ```
 
@@ -31,7 +31,7 @@ Phases 4 and 5 may be developed in parallel in separate worktrees — they share
 Use **Conventional Commits**:
 
 ```
-feat: add toyota auth login command
+feat: add tyta auth login command
 fix: handle expired refresh token gracefully
 chore: add ruff pre-commit hook
 test: add VIN resolution order tests
@@ -61,7 +61,7 @@ All five checks must pass before merging any phase branch to `main`:
 
 1. `ruff check .` — no lint errors
 2. `ruff format --check .` — no formatting violations
-3. `pytest --cov=mytoyota --cov-fail-under=80` — all tests passing, ≥80% coverage
+3. `pytest --cov=tyta --cov-fail-under=80` — all tests passing, ≥80% coverage
 4. `poetry build` — package builds without errors
 5. Pre-commit hooks pass on all committed files
 
@@ -122,7 +122,7 @@ jobs:
       - run: poetry install --with dev
       - run: ruff check .
       - run: ruff format --check .
-      - run: pytest --cov=mytoyota --cov-fail-under=80
+      - run: pytest --cov=tyta --cov-fail-under=80
 ```
 
 ### `publish.yml` — triggered on GitHub Release creation
@@ -157,12 +157,12 @@ jobs:
 ## Packaging & Distribution
 
 - Managed with **Poetry**
-- Primary install method: **pipx** (`pipx install mytoyota-cli`)
+- Primary install method: **pipx** (`pipx install tyta-cli`)
 - Development install: `pipx install --editable .`
 - Entry point in `pyproject.toml`:
   ```toml
   [project.scripts]
-  toyota = "mytoyota.cli.main:app"
+  tyta = "tyta.cli.main:app"
   ```
 - Python: `>=3.10,<4.0`
 
@@ -179,7 +179,7 @@ jobs:
 
 **Trusted Publishing setup (one-time manual steps, done before first release):**
 1. Create PyPI account and enable 2FA
-2. Reserve the `mytoyota-cli` package name on PyPI (publish a `0.0.1` placeholder if needed)
+2. Reserve the `tyta-cli` package name on PyPI (publish a `0.0.1` placeholder if needed)
 3. On PyPI: package → Publishing → Add trusted publisher → enter GitHub org/repo and workflow filename (`publish.yml`)
 
 PyPI version is tied to GitHub Releases, giving a clear changelog and download history in one place.
@@ -188,4 +188,4 @@ PyPI version is tied to GitHub Releases, giving a clear changelog and download h
 
 ## Future: MCP Server
 
-`core/` is intentionally decoupled from `cli/` so that a future `mytoyota/mcp/` module can expose the same operations as MCP tools without duplicating business logic. No action required now — just avoid putting CLI-specific concerns in `core/`.
+`core/` is intentionally decoupled from `cli/` so that a future `tyta/mcp/` module can expose the same operations as MCP tools without duplicating business logic. No action required now — just avoid putting CLI-specific concerns in `core/`.

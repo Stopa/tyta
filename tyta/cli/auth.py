@@ -1,4 +1,4 @@
-"""toyota auth subcommands: login, logout, status."""
+"""tyta auth subcommands: login, logout, status."""
 
 from __future__ import annotations
 
@@ -11,8 +11,8 @@ import sys
 import typer
 from loguru import logger
 
-from mytoyota.core import auth as core_auth
-from mytoyota.core import envelope as env
+from tyta.core import auth as core_auth
+from tyta.core import envelope as env
 
 app = typer.Typer(
     name="auth",
@@ -22,13 +22,13 @@ app = typer.Typer(
 
 
 def _get_debug() -> bool:
-    from mytoyota.cli.main import _get_state
+    from tyta.cli.main import _get_state
 
     return _get_state().get("debug", False)
 
 
 def _get_auth_path_override() -> str | None:
-    from mytoyota.cli.main import _get_state
+    from tyta.cli.main import _get_state
 
     return _get_state().get("auth_file")
 

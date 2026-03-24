@@ -1,4 +1,4 @@
-"""Tests for mytoyota.cli.auth and mytoyota.cli.main."""
+"""Tests for tyta.cli.auth and tyta.cli.main."""
 
 from __future__ import annotations
 
@@ -12,8 +12,8 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from typer.testing import CliRunner
 
-from mytoyota.cli.main import app
-from mytoyota.core.auth import (
+from tyta.cli.main import app
+from tyta.core.auth import (
     InvalidUsernameError,
     LoginError,
 )
@@ -104,7 +104,7 @@ class TestAuthLoginCommand:
         auth_file = tmp_path / "auth.json"
 
         with patch(
-            "mytoyota.core.auth._full_auth_flow",
+            "tyta.core.auth._full_auth_flow",
             new=AsyncMock(
                 return_value={
                     "username": "user@example.com",
@@ -134,7 +134,7 @@ class TestAuthLoginCommand:
         auth_file = tmp_path / "auth.json"
 
         with patch(
-            "mytoyota.core.auth._full_auth_flow",
+            "tyta.core.auth._full_auth_flow",
             new=AsyncMock(side_effect=InvalidUsernameError()),
         ):
             result = runner.invoke(app, ["--auth-file", str(auth_file), "auth", "login"])
@@ -150,7 +150,7 @@ class TestAuthLoginCommand:
         auth_file = tmp_path / "auth.json"
 
         with patch(
-            "mytoyota.core.auth._full_auth_flow",
+            "tyta.core.auth._full_auth_flow",
             new=AsyncMock(side_effect=LoginError("Auth failed")),
         ):
             result = runner.invoke(app, ["--auth-file", str(auth_file), "auth", "login"])
@@ -165,7 +165,7 @@ class TestAuthLoginCommand:
         auth_file = tmp_path / "auth.json"
 
         with patch(
-            "mytoyota.core.auth._full_auth_flow",
+            "tyta.core.auth._full_auth_flow",
             new=AsyncMock(side_effect=RuntimeError("Unexpected error")),
         ):
             result = runner.invoke(app, ["--auth-file", str(auth_file), "auth", "login"])

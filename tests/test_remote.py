@@ -11,8 +11,8 @@ import respx
 from httpx import Response
 from typer.testing import CliRunner
 
-from mytoyota.core.client import API_BASE_URL, ToyotaApiError, ToyotaClient
-from mytoyota.core.remote import (
+from tyta.core.client import API_BASE_URL, ToyotaApiError, ToyotaClient
+from tyta.core.remote import (
     CMD_DOOR_LOCK,
     CMD_DOOR_UNLOCK,
     CMD_FIND_VEHICLE,
@@ -44,7 +44,7 @@ def make_client() -> ToyotaClient:
 
 def run_remote(args: list, auth_file: Path, config_file: Path | None = None) -> object:
     """Invoke remote CLI commands with auth and optional config file."""
-    from mytoyota.cli.main import app
+    from tyta.cli.main import app
 
     base_args = ["--auth-file", str(auth_file)]
     if config_file is not None:
@@ -494,9 +494,9 @@ class TestCLIRemoteErrorPaths:
     """Cover the remaining error branches in cli/remote.py."""
 
     def test_token_expired_error(self, expired_token_file: Path, tmp_config_path: Path) -> None:
-        from mytoyota.core.auth import TokenExpiredError
+        from tyta.core.auth import TokenExpiredError
 
-        with patch("mytoyota.core.auth.get_valid_token", side_effect=TokenExpiredError()):
+        with patch("tyta.core.auth.get_valid_token", side_effect=TokenExpiredError()):
             result = run_remote(["lock", "--vin", SAMPLE_VIN], expired_token_file, tmp_config_path)
         output = json.loads(result.output)
         assert output["ok"] is False
@@ -504,7 +504,7 @@ class TestCLIRemoteErrorPaths:
 
     def test_malformed_token_debug_mode(self, tmp_auth_path: Path, tmp_config_path: Path) -> None:
         tmp_auth_path.write_text("not-valid-json{")
-        from mytoyota.cli.main import app
+        from tyta.cli.main import app
 
         result = runner.invoke(
             app,
@@ -522,7 +522,7 @@ class TestCLIRemoteErrorPaths:
         respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
             return_value=Response(500, text="Internal Server Error")
         )
-        from mytoyota.cli.main import app
+        from tyta.cli.main import app
 
         result = runner.invoke(
             app,
@@ -551,7 +551,7 @@ class TestCLIRemoteErrorPaths:
         respx.post(f"{API_BASE_URL}{VEHICLE_COMMAND_ENDPOINT}").mock(
             return_value=Response(503, text="Service Unavailable")
         )
-        from mytoyota.cli.main import app
+        from tyta.cli.main import app
 
         result = runner.invoke(
             app,
@@ -578,7 +578,7 @@ class TestCLIRemoteErrorPaths:
         respx.post(f"{API_BASE_URL}{VEHICLE_COMMAND_ENDPOINT}").mock(
             side_effect=RuntimeError("unexpected boom")
         )
-        from mytoyota.cli.main import app
+        from tyta.cli.main import app
 
         result = runner.invoke(
             app,
