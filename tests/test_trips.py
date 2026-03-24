@@ -83,7 +83,7 @@ def run_trips(args: list, auth_file: Path, config_file: Path | None = None) -> o
     """Invoke the trips CLI commands with auth and optional config file."""
     from tyta.cli.main import app
 
-    base_args = ["--auth-file", str(auth_file)]
+    base_args = ["-j", "--auth-file", str(auth_file)]
     if config_file is not None:
         base_args += ["--config-file", str(config_file)]
     return runner.invoke(app, base_args + ["trips"] + args, catch_exceptions=False)
@@ -584,6 +584,7 @@ class TestCLITripsErrorPaths:
             app,
             [
                 "--debug",
+                "-j",
                 "--auth-file",
                 str(tmp_auth_path),
                 "trips",
@@ -607,6 +608,7 @@ class TestCLITripsErrorPaths:
             app,
             [
                 "--debug",
+                "-j",
                 "--auth-file",
                 str(tmp_auth_path),
                 "trips",
@@ -633,6 +635,7 @@ class TestCLITripsErrorPaths:
             app,
             [
                 "--debug",
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "trips",
@@ -659,6 +662,7 @@ class TestCLITripsErrorPaths:
             app,
             [
                 "--debug",
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "trips",
@@ -688,6 +692,7 @@ class TestCLITripsErrorPaths:
             app,
             [
                 "--debug",
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "trips",
@@ -717,6 +722,7 @@ class TestCLITripsErrorPaths:
             app,
             [
                 "--debug",
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "trips",
@@ -746,6 +752,7 @@ class TestCLITripsErrorPaths:
             app,
             [
                 "--debug",
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "trips",
@@ -775,6 +782,7 @@ class TestCLITripsErrorPaths:
             app,
             [
                 "--debug",
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "trips",

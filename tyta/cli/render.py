@@ -1,0 +1,464 @@
+"""Human-readable rich output rendering for tyta-cli.
+
+Two Console instances:
+- _console: stdout (human-readable output)
+- _err_console: stderr (warnings, errors in human mode)
+
+Entry points:
+- render_output(envelope, json_mode, command): dispatch to per-command renderer or JSON path
+- render_error(envelope, json_mode): human → red Panel to stderr; JSON → JSON to stdout
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+from typing import Any
+
+from rich.console import Console
+from rich.panel import Panel
+from rich.table import Table
+
+_console = Console()
+_err_console = Console(stderr=True)
+
+_EM_DASH = "—"
+
+
+def _val(v: Any) -> str:  # noqa: ANN401
+    """Return a display string; None → em dash."""
+    if v is None:
+        return _EM_DASH
+    return str(v)
+
+
+# ---------------------------------------------------------------------------
+# Public API
+# ---------------------------------------------------------------------------
+
+
+def render_output(envelope: dict, json_mode: bool, command: str) -> None:
+    """Render the success envelope.
+
+    In JSON mode: write indented JSON to stdout.
+    In human mode: dispatch to per-command renderer; warnings → stderr.
+    """
+    if json_mode:
+        print(json.dumps(envelope, indent=2))
+        return
+
+    data = envelope.get("data", {})
+    warnings = envelope.get("warnings", [])
+
+    # Emit warnings to stderr first (yellow)
+    for w in warnings:
+        _err_console.print(f"[yellow]Warning:[/yellow] {w}")
+
+    # Dispatch to per-command renderer
+    _dispatch(command, data)
+
+
+def render_error(envelope: dict, json_mode: bool) -> None:
+    """Render an error envelope.
+
+    JSON mode: write JSON to stdout, exit 1.
+    Human mode: red Panel to stderr, nothing to stdout, exit 1.
+    """
+    if json_mode:
+        print(json.dumps(envelope, indent=2))
+        sys.exit(1)
+
+    error = envelope.get("error", {})
+    code = error.get("code", "unknown_error")
+    message = error.get("message", "An unknown error occurred.")
+    _err_console.print(
+        Panel(
+            f"[bold]{message}[/bold]\n[dim]Error code: {code}[/dim]",
+            title="[red]Error[/red]",
+            border_style="red",
+        )
+    )
+    sys.exit(1)
+
+
+# ---------------------------------------------------------------------------
+# Dispatcher
+# ---------------------------------------------------------------------------
+
+_RENDERERS: dict[str, Any] = {}
+
+
+def _dispatch(command: str, data: dict) -> None:
+    renderer = _RENDERERS.get(command, _render_fallback)
+    renderer(data)
+
+
+def _render_fallback(data: dict) -> None:
+    """Fallback: just print a generic panel with the JSON data."""
+    _console.print(Panel(json.dumps(data, indent=2), title="Result"))
+
+
+# ---------------------------------------------------------------------------
+# Per-command renderers
+# ---------------------------------------------------------------------------
+
+
+def _render_auth_login(data: dict) -> None:
+    username = _val(data.get("username"))
+    expires_at = _val(data.get("expires_at"))
+    _console.print(
+        Panel(
+            f"Logged in as [bold]{username}[/bold]\nToken expires: {expires_at}",
+            title="[green]Logged In[/green]",
+            border_style="green",
+        )
+    )
+
+
+_RENDERERS["auth login"] = _render_auth_login
+
+
+def _render_auth_logout(data: dict) -> None:
+    message = data.get("message", "Logged out.")
+    _console.print(Panel(message, title="Auth", border_style="blue"))
+
+
+_RENDERERS["auth logout"] = _render_auth_logout
+
+
+def _render_auth_status(data: dict) -> None:
+    table = Table(show_header=False, box=None, padding=(0, 1))
+    table.add_column("Key", style="bold")
+    table.add_column("Value")
+    authenticated = data.get("authenticated")
+    table.add_row(
+        "Status",
+        "[green]Authenticated[/green]" if authenticated else "[red]Not authenticated[/red]",
+    )
+    table.add_row("Username", _val(data.get("username")))
+    table.add_row("Expires at", _val(data.get("expires_at")))
+    expired = data.get("expired")
+    if expired is None:
+        exp_str = _EM_DASH
+    elif expired:
+        exp_str = "[red]Yes[/red]"
+    else:
+        exp_str = "[green]No[/green]"
+    table.add_row("Expired", exp_str)
+    _console.print(Panel(table, title="Auth Status", border_style="blue"))
+
+
+_RENDERERS["auth status"] = _render_auth_status
+
+
+def _render_vehicles_list(data: dict) -> None:
+    vehicles = data.get("vehicles", [])
+    if not vehicles:
+        _console.print(Panel("No vehicles linked to this account.", title="Vehicles"))
+        return
+    table = Table(title="Vehicles", show_header=True, header_style="bold")
+    table.add_column("VIN")
+    table.add_column("Nickname")
+    table.add_column("Model")
+    table.add_column("Year")
+    table.add_column("Color")
+    table.add_column("Brand")
+    table.add_column("Fuel Type")
+    table.add_column("EV")
+    for v in vehicles:
+        ev = v.get("ev_vehicle")
+        ev_str = "Yes" if ev else ("No" if ev is not None else _EM_DASH)
+        table.add_row(
+            _val(v.get("vin")),
+            _val(v.get("nickname")),
+            _val(v.get("model_name")),
+            _val(v.get("model_year")),
+            _val(v.get("color")),
+            _val(v.get("brand")),
+            _val(v.get("fuel_type")),
+            ev_str,
+        )
+    _console.print(table)
+
+
+_RENDERERS["vehicles list"] = _render_vehicles_list
+
+
+def _render_vehicles_use(data: dict) -> None:
+    vin = data.get("message", "")
+    _console.print(Panel(vin, title="[green]Default Vehicle Set[/green]", border_style="green"))
+
+
+_RENDERERS["vehicles use"] = _render_vehicles_use
+
+
+def _render_status(data: dict) -> None:
+    """Render four stacked panels: Telemetry, Location, Lock Status, Health."""
+    # Telemetry
+    telemetry = data.get("telemetry")
+    if telemetry is None:
+        _console.print(Panel("Not available", title="Telemetry", border_style="blue"))
+    else:
+        t = Table(show_header=False, box=None, padding=(0, 1))
+        t.add_column("Key", style="bold")
+        t.add_column("Value")
+        for k, v in telemetry.items():
+            t.add_row(k.replace("_", " ").title(), _val(v))
+        _console.print(Panel(t, title="Telemetry", border_style="blue"))
+
+    # Location
+    location = data.get("location")
+    if location is None:
+        _console.print(Panel("Not available", title="Location", border_style="blue"))
+    else:
+        t = Table(show_header=False, box=None, padding=(0, 1))
+        t.add_column("Key", style="bold")
+        t.add_column("Value")
+        for k, v in location.items():
+            t.add_row(k.replace("_", " ").title(), _val(v))
+        _console.print(Panel(t, title="Location", border_style="blue"))
+
+    # Lock Status
+    lock = data.get("lock_status")
+    if lock is None:
+        _console.print(Panel("Not available", title="Lock Status", border_style="blue"))
+    else:
+        t = Table(show_header=False, box=None, padding=(0, 1))
+        t.add_column("Key", style="bold")
+        t.add_column("Value")
+        for k, v in lock.items():
+            t.add_row(k.replace("_", " ").title(), _val(v))
+        _console.print(Panel(t, title="Lock Status", border_style="blue"))
+
+    # Health
+    health = data.get("health")
+    if health is None:
+        _console.print(Panel("Not available", title="Health", border_style="blue"))
+    else:
+        t = Table(show_header=False, box=None, padding=(0, 1))
+        t.add_column("Key", style="bold")
+        t.add_column("Value")
+        for k, v in health.items():
+            t.add_row(k.replace("_", " ").title(), _val(v))
+        _console.print(Panel(t, title="Health", border_style="blue"))
+
+
+_RENDERERS["status"] = _render_status
+
+
+def _render_electric_status(data: dict) -> None:
+    es = data.get("electric_status") or {}
+    t = Table(show_header=False, box=None, padding=(0, 1))
+    t.add_column("Key", style="bold")
+    t.add_column("Value")
+    t.add_row("Battery %", _val(es.get("battery_level")))
+    t.add_row("Charging State", _val(es.get("charging_status")))
+    t.add_row("Range", _val(es.get("ev_range")))
+    t.add_row("Completion Time", _val(es.get("charge_completion_time")))
+    t.add_row("Last Updated", _val(es.get("last_updated")))
+    _console.print(Panel(t, title="Electric Status", border_style="blue"))
+
+
+_RENDERERS["electric status"] = _render_electric_status
+
+
+def _render_electric_refresh(data: dict) -> None:
+    # Main success panel to stdout
+    _console.print(
+        Panel(
+            "Real-time EV status refresh requested.",
+            title="[green]Refresh Requested[/green]",
+            border_style="green",
+        )
+    )
+    # 12V battery warning to stderr as bold yellow Panel
+    _err_console.print(
+        Panel(
+            "[bold yellow]Frequent use of real-time EV status refresh drains the vehicle's 12V battery.[/bold yellow]",
+            title="[yellow]Warning[/yellow]",
+            border_style="yellow",
+        )
+    )
+
+
+_RENDERERS["electric refresh"] = _render_electric_refresh
+
+
+def _render_electric_charge_now(data: dict) -> None:
+    _console.print(
+        Panel(
+            "Charge now command sent.",
+            title="[green]Charge Now[/green]",
+            border_style="green",
+        )
+    )
+
+
+_RENDERERS["electric charge-now"] = _render_electric_charge_now
+
+
+def _render_electric_schedule(data: dict) -> None:
+    t = Table(show_header=False, box=None, padding=(0, 1))
+    t.add_column("Key", style="bold")
+    t.add_column("Value")
+    t.add_row("Day", _val(data.get("day")))
+    t.add_row("Start", _val(data.get("start")))
+    t.add_row("End", _val(data.get("end")))
+    t.add_row("Charge Type", _val(data.get("charge_type")))
+    _console.print(Panel(t, title="[green]Charging Schedule Set[/green]", border_style="green"))
+
+
+_RENDERERS["electric reserve-charge"] = _render_electric_schedule
+_RENDERERS["electric set-charging-time"] = _render_electric_schedule
+
+
+def _render_climate_status(data: dict) -> None:
+    cs = data.get("climate_status") or {}
+    t = Table(show_header=False, box=None, padding=(0, 1))
+    t.add_column("Key", style="bold")
+    t.add_column("Value")
+    t.add_row("Running", _val(cs.get("running")))
+    t.add_row("Target Temp", _val(cs.get("target_temperature")))
+    t.add_row("Interior Temp", _val(cs.get("interior_temperature")))
+    t.add_row("Last Updated", _val(cs.get("last_updated")))
+    _console.print(Panel(t, title="Climate Status", border_style="blue"))
+
+
+_RENDERERS["climate status"] = _render_climate_status
+
+
+def _render_climate_settings(data: dict) -> None:
+    cs = data.get("climate_settings") or {}
+    settings_on = cs.get("settings_on")
+    on_str = "Yes" if settings_on else ("No" if settings_on is not None else _EM_DASH)
+    _console.print(
+        Panel(
+            f"Settings on: {on_str}\nTemperature: {_val(cs.get('temperature'))}",
+            title="Climate Settings",
+            border_style="blue",
+        )
+    )
+
+
+_RENDERERS["climate settings"] = _render_climate_settings
+
+
+def _render_climate_set(data: dict) -> None:
+    _console.print(
+        Panel(
+            "Climate settings updated.",
+            title="[green]Climate Settings[/green]",
+            border_style="green",
+        )
+    )
+
+
+_RENDERERS["climate set"] = _render_climate_set
+
+
+def _render_climate_on(data: dict) -> None:
+    _console.print(
+        Panel(
+            "Climate control started.",
+            title="[green]Climate On[/green]",
+            border_style="green",
+        )
+    )
+
+
+_RENDERERS["climate on"] = _render_climate_on
+
+
+def _render_climate_off(data: dict) -> None:
+    _console.print(
+        Panel(
+            "Climate control stopped.",
+            title="[green]Climate Off[/green]",
+            border_style="green",
+        )
+    )
+
+
+_RENDERERS["climate off"] = _render_climate_off
+
+
+def _render_trips_list(data: dict) -> None:
+    trips = data.get("trips", [])
+    routes_flag = data.get("_routes_flag", False)
+
+    if not trips:
+        _console.print(Panel("No trips found for the selected period.", title="Trips"))
+        return
+
+    table = Table(title="Trips", show_header=True, header_style="bold")
+    table.add_column("Date")
+    table.add_column("Duration")
+    table.add_column("Distance")
+    table.add_column("Start Location")
+    table.add_column("End Location")
+    table.add_column("Score")
+
+    for trip in trips:
+        table.add_row(
+            _val(trip.get("date")),
+            _val(trip.get("duration")),
+            _val(trip.get("distance")),
+            _val(trip.get("start_location")),
+            _val(trip.get("end_location")),
+            _val(trip.get("score")),
+        )
+    _console.print(table)
+
+    if routes_flag:
+        _console.print("[dim](route data included in --json output)[/dim]")
+
+
+_RENDERERS["trips list"] = _render_trips_list
+
+
+def _render_trips_summary(data: dict) -> None:
+    period = data.get("period", "")
+    summary = data.get("summary") or {}
+    t = Table(show_header=False, box=None, padding=(0, 1))
+    t.add_column("Key", style="bold")
+    t.add_column("Value")
+    t.add_row("From", _val(summary.get("from_date")))
+    t.add_row("To", _val(summary.get("to_date")))
+    t.add_row("Total Trips", _val(summary.get("total_trips")))
+    t.add_row("Total Distance", _val(summary.get("total_distance")))
+    t.add_row("Total Duration", _val(summary.get("total_duration")))
+    t.add_row("Avg Score", _val(summary.get("average_score")))
+    _console.print(Panel(t, title=f"Trip Summary \u2014 {period}", border_style="blue"))
+
+
+_RENDERERS["trips summary"] = _render_trips_summary
+
+
+def _render_remote(data: dict) -> None:
+    message = data.get("message", "Command sent.")
+    _console.print(
+        Panel(
+            message,
+            title="[green]Remote Command[/green]",
+            border_style="green",
+        )
+    )
+
+
+_RENDERERS["remote lock"] = _render_remote
+_RENDERERS["remote unlock"] = _render_remote
+_RENDERERS["remote horn"] = _render_remote
+_RENDERERS["remote find"] = _render_remote
+_RENDERERS["remote headlights on"] = _render_remote
+_RENDERERS["remote headlights off"] = _render_remote
+_RENDERERS["remote hazard on"] = _render_remote
+_RENDERERS["remote hazard off"] = _render_remote
+
+
+# Expose console instances for use in tests
+def get_console() -> Console:
+    return _console
+
+
+def get_err_console() -> Console:
+    return _err_console

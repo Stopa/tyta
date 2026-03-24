@@ -10,6 +10,7 @@ from typing import Annotated
 
 import typer
 
+from tyta.cli import render
 from tyta.core import auth as core_auth
 from tyta.core import envelope as env
 from tyta.core import trips as core_trips
@@ -29,8 +30,16 @@ def _get_state() -> dict:
     return _gs()
 
 
-def _emit_and_exit(data: dict, exit_code: int = 0) -> None:
-    print(json.dumps(data, indent=2))
+def _is_json_mode() -> bool:
+    return _get_state().get("json", False)
+
+
+def _emit_and_exit(data: dict, exit_code: int = 0, command: str = "") -> None:
+    json_mode = _is_json_mode()
+    if exit_code != 0:
+        render.render_error(data, json_mode)
+    else:
+        render.render_output(data, json_mode, command)
     sys.exit(exit_code)
 
 
@@ -160,7 +169,10 @@ async def _trips_list(
         _emit_and_exit(env.error("unknown_error", str(exc)), exit_code=1)
         return
 
-    _emit_and_exit(env.ok({"vin": vin, "trips": data}, warnings=warnings))
+    _emit_and_exit(
+        env.ok({"vin": vin, "trips": data, "_routes_flag": routes}, warnings=warnings),
+        command="trips list",
+    )
 
 
 @app.command("summary")
@@ -254,4 +266,7 @@ async def _trips_summary(vin_flag: str | None, period: str) -> None:
         _emit_and_exit(env.error("unknown_error", str(exc)), exit_code=1)
         return
 
-    _emit_and_exit(env.ok({"vin": vin, "period": period, "summary": data}, warnings=warnings))
+    _emit_and_exit(
+        env.ok({"vin": vin, "period": period, "summary": data}, warnings=warnings),
+        command="trips summary",
+    )

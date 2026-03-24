@@ -9,6 +9,7 @@ from typing import Annotated
 
 import typer
 
+from tyta.cli import render
 from tyta.core import auth as core_auth
 from tyta.core import envelope as env
 from tyta.core import remote as core_remote
@@ -43,12 +44,22 @@ def _get_state() -> dict:
     return _gs()
 
 
-def _emit_and_exit(data: dict, exit_code: int = 0) -> None:
-    print(json.dumps(data, indent=2))
+def _is_json_mode() -> bool:
+    return _get_state().get("json", False)
+
+
+def _emit_and_exit(data: dict, exit_code: int = 0, cli_command: str = "") -> None:
+    json_mode = _is_json_mode()
+    if exit_code != 0:
+        render.render_error(data, json_mode)
+    else:
+        render.render_output(data, json_mode, cli_command)
     sys.exit(exit_code)
 
 
-async def _send(vin_flag: str | None, command: str, beep_count: int | None = None) -> None:
+async def _send(
+    vin_flag: str | None, command: str, beep_count: int | None = None, cli_command: str = ""
+) -> None:
     """Core helper for all remote commands."""
     state = _get_state()
     debug = state.get("debug", False)
@@ -118,7 +129,7 @@ async def _send(vin_flag: str | None, command: str, beep_count: int | None = Non
         },
         warnings=warnings,
     )
-    _emit_and_exit(response)
+    _emit_and_exit(response, cli_command=cli_command)
 
 
 # ---------------------------------------------------------------------------
@@ -134,7 +145,7 @@ def remote_lock(
     ] = None,
 ) -> None:
     """Lock the vehicle doors."""
-    asyncio.run(_send(vin, core_remote.CMD_DOOR_LOCK))
+    asyncio.run(_send(vin, core_remote.CMD_DOOR_LOCK, cli_command="remote lock"))
 
 
 @app.command("unlock")
@@ -145,7 +156,7 @@ def remote_unlock(
     ] = None,
 ) -> None:
     """Unlock the vehicle doors."""
-    asyncio.run(_send(vin, core_remote.CMD_DOOR_UNLOCK))
+    asyncio.run(_send(vin, core_remote.CMD_DOOR_UNLOCK, cli_command="remote unlock"))
 
 
 @app.command("horn")
@@ -156,7 +167,7 @@ def remote_horn(
     ] = None,
 ) -> None:
     """Sound the vehicle horn."""
-    asyncio.run(_send(vin, core_remote.CMD_SOUND_HORN))
+    asyncio.run(_send(vin, core_remote.CMD_SOUND_HORN, cli_command="remote horn"))
 
 
 @app.command("find")
@@ -167,7 +178,7 @@ def remote_find(
     ] = None,
 ) -> None:
     """Locate the vehicle by flashing lights and sounding the horn."""
-    asyncio.run(_send(vin, core_remote.CMD_FIND_VEHICLE))
+    asyncio.run(_send(vin, core_remote.CMD_FIND_VEHICLE, cli_command="remote find"))
 
 
 # ---------------------------------------------------------------------------
@@ -183,7 +194,7 @@ def headlights_on(
     ] = None,
 ) -> None:
     """Turn headlights on."""
-    asyncio.run(_send(vin, core_remote.CMD_HEADLIGHT_ON))
+    asyncio.run(_send(vin, core_remote.CMD_HEADLIGHT_ON, cli_command="remote headlights on"))
 
 
 @headlights_app.command("off")
@@ -194,7 +205,7 @@ def headlights_off(
     ] = None,
 ) -> None:
     """Turn headlights off."""
-    asyncio.run(_send(vin, core_remote.CMD_HEADLIGHT_OFF))
+    asyncio.run(_send(vin, core_remote.CMD_HEADLIGHT_OFF, cli_command="remote headlights off"))
 
 
 # ---------------------------------------------------------------------------
@@ -210,7 +221,7 @@ def hazard_on(
     ] = None,
 ) -> None:
     """Turn hazard lights on."""
-    asyncio.run(_send(vin, core_remote.CMD_HAZARD_ON))
+    asyncio.run(_send(vin, core_remote.CMD_HAZARD_ON, cli_command="remote hazard on"))
 
 
 @hazard_app.command("off")
@@ -221,4 +232,4 @@ def hazard_off(
     ] = None,
 ) -> None:
     """Turn hazard lights off."""
-    asyncio.run(_send(vin, core_remote.CMD_HAZARD_OFF))
+    asyncio.run(_send(vin, core_remote.CMD_HAZARD_OFF, cli_command="remote hazard off"))

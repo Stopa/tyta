@@ -196,6 +196,7 @@ def test_cli_status_success_with_explicit_vin(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "status",
@@ -225,7 +226,7 @@ def test_cli_status_auto_select_emits_warning(valid_token_file):
         _mock_status_endpoints()
         result = runner.invoke(
             app,
-            ["--auth-file", str(valid_token_file), "status"],
+            ["-j", "--auth-file", str(valid_token_file), "status"],
         )
 
     assert result.exit_code == 0, result.output
@@ -247,6 +248,7 @@ def test_cli_status_explicit_vin_no_warnings(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "status",
@@ -269,7 +271,7 @@ def test_cli_status_not_authenticated(tmp_auth_path):
     runner = CliRunner()
     result = runner.invoke(
         app,
-        ["--auth-file", str(tmp_auth_path), "status"],
+        ["-j", "--auth-file", str(tmp_auth_path), "status"],
     )
 
     assert result.exit_code == 1, result.output
@@ -291,7 +293,7 @@ def test_cli_status_vehicle_not_found(valid_token_file):
         )
         result = runner.invoke(
             app,
-            ["--auth-file", str(valid_token_file), "status", "--vin", "BAD_VIN"],
+            ["-j", "--auth-file", str(valid_token_file), "status", "--vin", "BAD_VIN"],
         )
 
     assert result.exit_code == 1, result.output
@@ -311,7 +313,7 @@ def test_cli_status_token_expired(expired_token_file):
 
     runner = CliRunner()
     with patch("tyta.core.auth.get_valid_token", side_effect=TokenExpiredError()):
-        result = runner.invoke(app, ["--auth-file", str(expired_token_file), "status"])
+        result = runner.invoke(app, ["-j", "--auth-file", str(expired_token_file), "status"])
 
     assert result.exit_code == 1, result.output
     data = json.loads(result.output)
@@ -330,7 +332,7 @@ def test_cli_status_no_vehicles(valid_token_file):
         respx.get(f"{API_BASE_URL}/v2/vehicle/guid").mock(
             return_value=httpx.Response(200, json={"payload": [], "status": "OK"})
         )
-        result = runner.invoke(app, ["--auth-file", str(valid_token_file), "status"])
+        result = runner.invoke(app, ["-j", "--auth-file", str(valid_token_file), "status"])
 
     assert result.exit_code == 1, result.output
     data = json.loads(result.output)
@@ -364,6 +366,7 @@ def test_cli_status_api_error_on_status_fetch(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "status",
@@ -392,6 +395,7 @@ def test_cli_status_vin_resolution_api_error(valid_token_file):
         result = runner.invoke(
             app,
             [
+                "-j",
                 "--auth-file",
                 str(valid_token_file),
                 "status",
