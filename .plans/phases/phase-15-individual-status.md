@@ -1,7 +1,7 @@
 # Phase 15: Individual Status Endpoints — Implementation Plan
 
 ## Status
-not started
+in progress
 
 ## Overview
 `tyta status` combines four API calls into one convenience command (a pytoyoda pattern). This phase exposes each of the four underlying endpoints as individual commands, making the tool a thinner client. `tyta status` is kept as a convenience aggregate. The remote status endpoint is surfaced as `tyta remote` (the `remote` subcommand group previously only had action commands; `tyta remote` with no subcommand will show status).
