@@ -684,44 +684,196 @@ def _fmt_latlon(lat: float | None, lon: float | None) -> str:
     return f"{lat:.4f}, {lon:.4f}"
 
 
+def _route_summary(route: list) -> str:
+    """Compute % EV, % highway, % overspeed from route waypoints."""
+    if not route:
+        return _EM_DASH
+    total = len(route)
+    ev_count = sum(1 for w in route if w.get("isEv"))
+    hw_count = sum(1 for w in route if w.get("highway"))
+    os_count = sum(1 for w in route if w.get("overspeed"))
+    ev_pct = round(ev_count / total * 100)
+    hw_pct = round(hw_count / total * 100)
+    os_pct = round(os_count / total * 100)
+    return f"EV {ev_pct}% | HW {hw_pct}% | OS {os_pct}%"
+
+
 def _render_trips_list(data: dict, cfg: dict) -> None:
     raw = data.get("trips") or {}
     trip_list = raw.get("payload", {}).get("trips", []) if isinstance(raw, dict) else []
-    routes_flag = data.get("_routes_flag", False)
+    routes_flag = any(trip.get("route") for trip in trip_list)
     date_fmt = _get_date_format(cfg)
     dist_unit = _get_distance_unit(cfg)
+    limit = data.get("limit", 10)
+    page = data.get("page", 1)
+    total = data.get("total")
 
     if not trip_list:
         _console.print(Panel("No trips found for the selected period.", title="Trips"))
         return
 
     table = Table(title="Trips", show_header=True, header_style="bold")
+    table.add_column("ID")
     table.add_column("Date")
     table.add_column("Duration")
     table.add_column("Distance")
     table.add_column("Start (lat, lon)")
     table.add_column("End (lat, lon)")
     table.add_column("Score")
+    if routes_flag:
+        table.add_column("Route")
 
     for trip in trip_list:
         s = trip.get("summary") or {}
         scores = trip.get("scores") or {}
         start_ts = s.get("startTs")
-        table.add_row(
+        trip_id = _val(trip.get("id"))
+        row = [
+            trip_id,
             format_ts(start_ts, date_fmt) if start_ts else _EM_DASH,
             _fmt_duration(s.get("duration")),
             _fmt_distance(s.get("length"), dist_unit),
             _fmt_latlon(s.get("startLat"), s.get("startLon")),
             _fmt_latlon(s.get("endLat"), s.get("endLon")),
             _val(scores.get("global")),
-        )
+        ]
+        if routes_flag:
+            row.append(_route_summary(trip.get("route") or []))
+        table.add_row(*row)
     _console.print(table)
 
+    # Route flag hint
     if routes_flag:
-        _console.print("[dim](route data included in --json output)[/dim]")
+        _console.print("[dim]Use --json to see full waypoint arrays per trip.[/dim]")
+
+    # Pagination footer
+    if total is not None and total > limit:
+        start_item = (page - 1) * limit + 1
+        end_item = min(page * limit, total)
+        _console.print(f"[dim]Page {page} ({start_item}–{end_item} of {total})[/dim]")
 
 
 _RENDERERS["trips list"] = _render_trips_list
+
+
+def _render_trips_show(data: dict, cfg: dict) -> None:
+    """Render full trip detail: summary, scores, HDC, behaviours, route breakdown."""
+    raw = data.get("trip") or {}
+    trip = raw.get("payload") or {}
+    date_fmt = _get_date_format(cfg)
+    dist_unit = _get_distance_unit(cfg)
+
+    s = trip.get("summary") or {}
+    scores = trip.get("scores") or {}
+    hdc = trip.get("hdc")
+    behaviours = trip.get("behaviours") or []
+    route = trip.get("route") or []
+
+    # Summary panel
+    t = Table(show_header=False, box=None, padding=(0, 1))
+    t.add_column("Key", style="bold")
+    t.add_column("Value")
+    start_ts = s.get("startTs")
+    end_ts = s.get("endTs")
+    t.add_row("Start", format_ts(start_ts, date_fmt) if start_ts else _EM_DASH)
+    t.add_row("End", format_ts(end_ts, date_fmt) if end_ts else _EM_DASH)
+    t.add_row("Duration", _fmt_duration(s.get("duration")))
+    t.add_row("Distance", _fmt_distance(s.get("length"), dist_unit))
+    t.add_row(
+        "Max Speed", f"{s.get('maxSpeed')} km/h" if s.get("maxSpeed") is not None else _EM_DASH
+    )
+    t.add_row(
+        "Avg Speed",
+        f"{s.get('averageSpeed')} km/h" if s.get("averageSpeed") is not None else _EM_DASH,
+    )
+    t.add_row("Countries", ", ".join(s.get("countries") or []) or _EM_DASH)
+    night = s.get("nightTrip")
+    t.add_row("Night Trip", "Yes" if night else ("No" if night is not None else _EM_DASH))
+    t.add_row("Fuel Consumption", _val(s.get("fuelConsumption")))
+    highway_pct = (
+        round(s["lengthHighway"] / s["length"] * 100)
+        if s.get("length") and s.get("lengthHighway") is not None
+        else None
+    )
+    overspeed_pct = (
+        round(s["lengthOverspeed"] / s["length"] * 100)
+        if s.get("length") and s.get("lengthOverspeed") is not None
+        else None
+    )
+    t.add_row("Highway %", f"{highway_pct}%" if highway_pct is not None else _EM_DASH)
+    t.add_row("Overspeed %", f"{overspeed_pct}%" if overspeed_pct is not None else _EM_DASH)
+    _console.print(Panel(t, title="Trip Summary", border_style="blue"))
+
+    # Scores panel
+    if scores:
+        st = Table(show_header=False, box=None, padding=(0, 1))
+        st.add_column("Key", style="bold")
+        st.add_column("Value")
+        st.add_row("Global", _val(scores.get("global")))
+        st.add_row("Acceleration", _val(scores.get("acceleration")))
+        st.add_row("Braking", _val(scores.get("braking")))
+        st.add_row("Advice", _val(scores.get("advice")))
+        if scores.get("constantSpeed") is not None:
+            st.add_row("Constant Speed", _val(scores.get("constantSpeed")))
+        _console.print(Panel(st, title="Scores", border_style="blue"))
+
+    # HDC panel
+    if hdc:
+        ht = Table(show_header=False, box=None, padding=(0, 1))
+        ht.add_column("Key", style="bold")
+        ht.add_column("Value")
+        ht.add_row("EV Time", _fmt_duration(hdc.get("evTime")))
+        ht.add_row("EV Distance", _fmt_distance(hdc.get("evDistance"), dist_unit))
+        ht.add_row("Charge Time", _fmt_duration(hdc.get("chargeTime")))
+        ht.add_row("Charge Distance", _fmt_distance(hdc.get("chargeDist"), dist_unit))
+        ht.add_row("Eco Time", _fmt_duration(hdc.get("ecoTime")))
+        ht.add_row("Eco Distance", _fmt_distance(hdc.get("ecoDist"), dist_unit))
+        ht.add_row("Power Time", _fmt_duration(hdc.get("powerTime")))
+        ht.add_row("Power Distance", _fmt_distance(hdc.get("powerDist"), dist_unit))
+        _console.print(Panel(ht, title="HDC (Hybrid Drive Cycles)", border_style="blue"))
+
+    # Behaviours table
+    if behaviours:
+        bt = Table(show_header=True, header_style="bold")
+        bt.add_column("Time")
+        bt.add_column("Type")
+        bt.add_column("Coaching Params")
+        for b in behaviours:
+            ts = b.get("ts")
+            btype = _val(b.get("type"))
+            params = b.get("coachingMsgParams") or []
+            params_str = (
+                ", ".join(
+                    f"{p.get('name')}={p.get('value')} {p.get('unit') or ''}".strip()
+                    for p in params
+                )
+                if params
+                else _EM_DASH
+            )
+            bt.add_row(
+                format_ts(ts, date_fmt) if ts else _EM_DASH,
+                btype,
+                params_str,
+            )
+        _console.print(Panel(bt, title="Behaviours", border_style="blue"))
+
+    # Route breakdown
+    if route:
+        total_wp = len(route)
+        ev_count = sum(1 for w in route if w.get("isEv"))
+        hw_count = sum(1 for w in route if w.get("highway"))
+        os_count = sum(1 for w in route if w.get("overspeed"))
+        rt = Table(show_header=False, box=None, padding=(0, 1))
+        rt.add_column("Key", style="bold")
+        rt.add_column("Value")
+        rt.add_row("Total Waypoints", str(total_wp))
+        rt.add_row("% EV", f"{round(ev_count / total_wp * 100)}%")
+        rt.add_row("% Highway", f"{round(hw_count / total_wp * 100)}%")
+        rt.add_row("% Overspeed", f"{round(os_count / total_wp * 100)}%")
+        _console.print(Panel(rt, title="Route Breakdown", border_style="blue"))
+
+
+_RENDERERS["trips show"] = _render_trips_show
 
 
 def _render_trips_summary(data: dict, cfg: dict) -> None:
