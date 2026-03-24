@@ -1,4 +1,4 @@
-"""tyta trips subcommands: list, summary."""
+"""tyta trips subcommands: list, show, summary."""
 
 from __future__ import annotations
 
@@ -76,11 +76,19 @@ def trips_list(
     ] = None,
     routes: Annotated[
         bool,
-        typer.Option("--routes", help="Include per-trip route geometry in response."),
+        typer.Option("--route/--no-route", help="Include per-trip route geometry in response."),
     ] = False,
+    limit: Annotated[
+        int,
+        typer.Option("--limit", help="Maximum trips to return (default: 10, max: 50)."),
+    ] = 10,
+    page: Annotated[
+        int,
+        typer.Option("--page", help="1-based page number (default: 1)."),
+    ] = 1,
 ) -> None:
     """List trips for a vehicle (default: last 30 days)."""
-    asyncio.run(_trips_list(vin, from_date, to_date, routes))
+    asyncio.run(_trips_list(vin, from_date, to_date, routes, limit, page))
 
 
 async def _trips_list(
@@ -88,6 +96,8 @@ async def _trips_list(
     from_str: str | None,
     to_str: str | None,
     routes: bool,
+    limit: int,
+    page: int,
 ) -> None:
     state = _get_state()
     debug = state.get("debug", False)
@@ -162,6 +172,8 @@ async def _trips_list(
             from_date=from_date,
             to_date=to_date,
             route=routes,
+            limit=limit,
+            page=page,
         )
     except ToyotaApiError as exc:
         if debug:
@@ -178,9 +190,108 @@ async def _trips_list(
         _emit_and_exit(env.error("unknown_error", str(exc)), exit_code=1)
         return
 
+    # Extract pagination metadata from response
+    payload = (data or {}).get("payload") or {}
+    metadata = payload.get("_metadata") or {}
+    pagination = metadata.get("pagination") or {}
+    total = pagination.get("totalCount")
+
     _emit_and_exit(
-        env.ok({"vin": vin, "trips": data, "_routes_flag": routes}, warnings=warnings),
+        env.ok(
+            {
+                "vin": vin,
+                "trips": data,
+                "_routes_flag": routes,
+                "limit": limit,
+                "page": page,
+                "total": total,
+            },
+            warnings=warnings,
+        ),
         command="trips list",
+    )
+
+
+@app.command("show")
+def trips_show(
+    trip_id: Annotated[
+        str,
+        typer.Argument(help="Trip UUID to retrieve."),
+    ],
+    vin: Annotated[
+        str | None,
+        typer.Option("--vin", help="VIN of the vehicle.", show_default=False),
+    ] = None,
+) -> None:
+    """Show full detail for a single trip (route always included)."""
+    asyncio.run(_trips_show(trip_id, vin))
+
+
+async def _trips_show(trip_id: str, vin_flag: str | None) -> None:
+    state = _get_state()
+    debug = state.get("debug", False)
+    auth_path = core_auth.get_auth_path(state.get("auth_file"))
+    config_path = state.get("config_file")
+
+    try:
+        token_data = await core_auth.get_valid_token(auth_path)
+    except core_auth.NotAuthenticatedError as exc:
+        _emit_and_exit(env.error(exc.code, exc.message), exit_code=1)
+        return
+    except core_auth.TokenExpiredError as exc:
+        _emit_and_exit(env.error(exc.code, exc.message), exit_code=1)
+        return
+    except json.JSONDecodeError:
+        if debug:
+            import traceback
+
+            traceback.print_exc(file=sys.stderr)
+        _emit_and_exit(env.error("invalid_config", "Token file is malformed JSON."), exit_code=1)
+        return
+
+    client = ToyotaClient(
+        access_token=token_data["access_token"],
+        uuid=token_data["uuid"],
+    )
+
+    try:
+        vin, warnings = await core_vehicles.resolve_vin(
+            client, vin_flag=vin_flag, config_path=config_path
+        )
+    except core_vehicles.NoVehiclesError as exc:
+        _emit_and_exit(env.error(exc.code, exc.message), exit_code=1)
+        return
+    except core_vehicles.VehicleNotFoundError as exc:
+        _emit_and_exit(env.error(exc.code, exc.message), exit_code=1)
+        return
+    except ToyotaApiError as exc:
+        if debug:
+            import traceback
+
+            traceback.print_exc(file=sys.stderr)
+        _emit_and_exit(env.error("api_error", f"Toyota API error: {exc.message}"), exit_code=1)
+        return
+
+    try:
+        data = await core_trips.get_trip(client, vin=vin, trip_id=trip_id)
+    except ToyotaApiError as exc:
+        if debug:
+            import traceback
+
+            traceback.print_exc(file=sys.stderr)
+        _emit_and_exit(env.error("api_error", f"Toyota API error: {exc.message}"), exit_code=1)
+        return
+    except Exception as exc:
+        if debug:
+            import traceback
+
+            traceback.print_exc(file=sys.stderr)
+        _emit_and_exit(env.error("unknown_error", str(exc)), exit_code=1)
+        return
+
+    _emit_and_exit(
+        env.ok({"vin": vin, "trip_id": trip_id, "trip": data}, warnings=warnings),
+        command="trips show",
     )
 
 
