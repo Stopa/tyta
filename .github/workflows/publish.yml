@@ -16,7 +16,7 @@ jobs:
           python-version: "3.12"
       - run: pip install poetry
       - run: poetry install --with dev
-      - run: pytest          # Never publish broken code
+      - run: poetry run pytest          # Never publish broken code
       - run: poetry build
       - uses: pypa/gh-action-pypi-publish@release/v1
         # Reads from dist/, handles OIDC handshake automatically

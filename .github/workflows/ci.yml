@@ -17,6 +17,6 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: pip install poetry
       - run: poetry install --with dev
-      - run: ruff check .
-      - run: ruff format --check .
-      - run: pytest --cov=mytoyota --cov-fail-under=80
+      - run: poetry run ruff check .
+      - run: poetry run ruff format --check .
+      - run: poetry run pytest --cov=mytoyota --cov-fail-under=80
