@@ -289,41 +289,47 @@ class TestLogout:
         assert result is False
 
 
+VEHICLE_GUID_URL = "https://ctpa-oneapi.tceu-ctp-prd.toyotaconnectedeurope.io/v2/vehicle/guid"
+
+AUTH_CALLBACKS_RESPONSE = {
+    "callbacks": [
+        {
+            "type": "NameCallback",
+            "output": [{"value": "User Name"}],
+            "input": [{"value": ""}],
+        },
+        {
+            "type": "PasswordCallback",
+            "output": [{"value": ""}],
+            "input": [{"value": ""}],
+        },
+    ]
+}
+
+
+def _mock_full_auth_flow(token_id: str = "tok123", auth_code: str = "authcode123") -> None:
+    """Set up respx mocks for the full 3-step OAuth2 flow."""
+    respx.post(AUTHENTICATE_URL).mock(
+        side_effect=[
+            httpx.Response(200, json=AUTH_CALLBACKS_RESPONSE),
+            httpx.Response(200, json={"tokenId": token_id}),
+        ]
+    )
+    respx.get(AUTHORIZE_URL).mock(
+        return_value=httpx.Response(
+            302,
+            headers={"location": f"com.toyota.oneapp:/oauth2Callback?code={auth_code}"},
+        )
+    )
+    respx.post(ACCESS_TOKEN_URL).mock(return_value=httpx.Response(200, json=TOKEN_RESPONSE))
+
+
 class TestLogin:
     @respx.mock
     async def test_full_login_flow_writes_file(self, tmp_auth_path: Path) -> None:
-        # Step 1: authenticate
-        respx.post(AUTHENTICATE_URL).mock(
-            side_effect=[
-                httpx.Response(
-                    200,
-                    json={
-                        "callbacks": [
-                            {
-                                "type": "NameCallback",
-                                "output": [{"value": "User Name"}],
-                                "input": [{"value": ""}],
-                            },
-                            {
-                                "type": "PasswordCallback",
-                                "output": [{"value": ""}],
-                                "input": [{"value": ""}],
-                            },
-                        ]
-                    },
-                ),
-                httpx.Response(200, json={"tokenId": "tok123"}),
-            ]
-        )
-        # Step 2: authorize
-        respx.get(AUTHORIZE_URL).mock(
-            return_value=httpx.Response(
-                302,
-                headers={"location": "com.toyota.oneapp:/oauth2Callback?code=authcode123"},
-            )
-        )
-        # Step 3: token exchange
-        respx.post(ACCESS_TOKEN_URL).mock(return_value=httpx.Response(200, json=TOKEN_RESPONSE))
+        _mock_full_auth_flow()
+        # Vehicle listing — no vehicles (zero-vehicle path)
+        respx.get(VEHICLE_GUID_URL).mock(return_value=httpx.Response(200, json={"payload": []}))
 
         result = await login("user@example.com", "password123", tmp_auth_path)
 
@@ -332,6 +338,78 @@ class TestLogin:
         assert perms == "0o600"
         assert result["username"] == "user@example.com"
         assert result["access_token"] == "new_access_token"
+
+    @respx.mock
+    async def test_login_sets_default_vin_for_single_vehicle(
+        self, tmp_auth_path: Path, tmp_config_path: Path
+    ) -> None:
+        _mock_full_auth_flow()
+        respx.get(VEHICLE_GUID_URL).mock(
+            return_value=httpx.Response(
+                200,
+                json={"payload": [{"vin": "VIN123SINGLE0000000", "alias": "My Car"}]},
+            )
+        )
+
+        result = await login("user@example.com", "password123", tmp_auth_path, tmp_config_path)
+
+        # auto_vin_message must be present in the returned dict
+        assert "auto_vin_message" in result
+        assert "VIN123SINGLE0000000" in result["auto_vin_message"]
+
+        # default_vin must be persisted in the config file
+        config = json.loads(tmp_config_path.read_text())
+        assert config["default_vin"] == "VIN123SINGLE0000000"
+
+    @respx.mock
+    async def test_login_does_not_set_vin_for_multiple_vehicles(
+        self, tmp_auth_path: Path, tmp_config_path: Path
+    ) -> None:
+        _mock_full_auth_flow()
+        respx.get(VEHICLE_GUID_URL).mock(
+            return_value=httpx.Response(
+                200,
+                json={
+                    "payload": [
+                        {"vin": "VIN_A000000000000001", "alias": "Car A"},
+                        {"vin": "VIN_B000000000000002", "alias": "Car B"},
+                    ]
+                },
+            )
+        )
+
+        result = await login("user@example.com", "password123", tmp_auth_path, tmp_config_path)
+
+        assert "auto_vin_message" not in result
+        assert not tmp_config_path.exists()
+
+    @respx.mock
+    async def test_login_does_not_set_vin_for_zero_vehicles(
+        self, tmp_auth_path: Path, tmp_config_path: Path
+    ) -> None:
+        _mock_full_auth_flow()
+        respx.get(VEHICLE_GUID_URL).mock(return_value=httpx.Response(200, json={"payload": []}))
+
+        result = await login("user@example.com", "password123", tmp_auth_path, tmp_config_path)
+
+        assert "auto_vin_message" not in result
+        assert not tmp_config_path.exists()
+
+    @respx.mock
+    async def test_login_succeeds_even_when_vehicle_api_fails(
+        self, tmp_auth_path: Path, tmp_config_path: Path
+    ) -> None:
+        _mock_full_auth_flow()
+        respx.get(VEHICLE_GUID_URL).mock(
+            return_value=httpx.Response(500, text="Internal Server Error")
+        )
+
+        result = await login("user@example.com", "password123", tmp_auth_path, tmp_config_path)
+
+        # Login succeeds; no auto_vin_message; config not written
+        assert result["access_token"] == "new_access_token"
+        assert "auto_vin_message" not in result
+        assert not tmp_config_path.exists()
 
 
 class TestGetValidToken:
