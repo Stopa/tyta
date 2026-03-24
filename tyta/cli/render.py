@@ -876,6 +876,109 @@ def _render_trips_show(data: dict, cfg: dict) -> None:
 _RENDERERS["trips show"] = _render_trips_show
 
 
+def _render_telemetry(data: dict, cfg: dict) -> None:
+    """Render raw telemetry: fuel, odometer, battery."""
+    date_fmt = _get_date_format(cfg)
+    telemetry = data.get("telemetry")
+    vin = _val(data.get("vin"))
+    if telemetry is None:
+        _console.print(Panel("Not available", title=f"Telemetry — {vin}", border_style="blue"))
+        return
+    t = Table(show_header=False, box=None, padding=(0, 1))
+    t.add_column("Key", style="bold")
+    t.add_column("Value")
+    t.add_row("Fuel Type", _val(telemetry.get("fuelType")))
+    fuel_level = telemetry.get("fuelLevel")
+    t.add_row("Fuel Level", f"{fuel_level}%" if fuel_level is not None else _EM_DASH)
+    t.add_row("Odometer", _fmt_quantity(telemetry.get("odometer")))
+    t.add_row("Range Remaining", _fmt_quantity(telemetry.get("distanceToEmpty")))
+    raw_ts = telemetry.get("timestamp")
+    t.add_row("Last Updated", format_ts(raw_ts, date_fmt) if raw_ts else _EM_DASH)
+    _console.print(Panel(t, title=f"Telemetry — {vin}", border_style="blue"))
+
+
+_RENDERERS["telemetry"] = _render_telemetry
+
+
+def _render_location(data: dict, cfg: dict) -> None:
+    """Render raw location: GPS coordinates and timestamp."""
+    date_fmt = _get_date_format(cfg)
+    location = data.get("location")
+    vin = _val(data.get("vin"))
+    vehicle_loc = (location or {}).get("vehicleLocation") if location else None
+    if vehicle_loc is None:
+        _console.print(Panel("Not available", title=f"Location — {vin}", border_style="blue"))
+        return
+    t = Table(show_header=False, box=None, padding=(0, 1))
+    t.add_column("Key", style="bold")
+    t.add_column("Value")
+    t.add_row("Latitude", _val(vehicle_loc.get("latitude")))
+    t.add_row("Longitude", _val(vehicle_loc.get("longitude")))
+    t.add_row("Display Name", _val(vehicle_loc.get("displayName")))
+    raw_loc_ts = vehicle_loc.get("locationAcquisitionDatetime")
+    t.add_row("Last Updated", format_ts(raw_loc_ts, date_fmt) if raw_loc_ts else _EM_DASH)
+    _console.print(Panel(t, title=f"Location — {vin}", border_style="blue"))
+
+
+_RENDERERS["location"] = _render_location
+
+
+def _render_remote_status(data: dict, cfg: dict) -> None:
+    """Render raw remote/lock status."""
+    date_fmt = _get_date_format(cfg)
+    remote = data.get("remote_status") or {}
+    vin = _val(data.get("vin"))
+    vehicle_status = remote.get("vehicleStatus") or []
+    lock_rows: list[tuple[str, str]] = []
+    for category in vehicle_status:
+        for section in category.get("sections") or []:
+            label = (
+                section.get("section", "").replace("carstatus_item_", "").replace("_", " ").title()
+            )
+            values = [
+                v.get("value", "").replace("carstatus_", "") for v in section.get("values") or []
+            ]
+            lock_rows.append((label, ", ".join(values)))
+
+    caution_count = remote.get("cautionOverallCount")
+    occurrence_date = remote.get("occurrenceDate")
+
+    if not lock_rows and caution_count is None and not occurrence_date:
+        _console.print(Panel("Not available", title=f"Remote Status — {vin}", border_style="blue"))
+        return
+    t = Table(show_header=False, box=None, padding=(0, 1))
+    t.add_column("Key", style="bold")
+    t.add_column("Value")
+    for label, value in lock_rows:
+        t.add_row(label, value)
+    if caution_count is not None:
+        t.add_row("Caution Count", str(caution_count))
+    if occurrence_date:
+        t.add_row("Occurrence Date", format_ts(occurrence_date, date_fmt))
+    _console.print(Panel(t, title=f"Remote Status — {vin}", border_style="blue"))
+
+
+_RENDERERS["remote"] = _render_remote_status
+
+
+def _render_health(data: dict, cfg: dict) -> None:  # noqa: ARG001
+    """Render vehicle health: warning lights and alerts."""
+    health = data.get("health")
+    vin = _val(data.get("vin"))
+    if health is None:
+        _console.print(Panel("Not available", title=f"Health — {vin}", border_style="blue"))
+        return
+    health_warnings = health.get("warning") or []
+    if not health_warnings:
+        _console.print(Panel("No warnings", title=f"Health — {vin}", border_style="green"))
+    else:
+        content = "\n".join(str(w) for w in health_warnings)
+        _console.print(Panel(content, title=f"Health — {vin}", border_style="yellow"))
+
+
+_RENDERERS["health"] = _render_health
+
+
 def _render_remote(data: dict, cfg: dict) -> None:  # noqa: ARG001
     message = data.get("message", "Command sent.")
     _console.print(
