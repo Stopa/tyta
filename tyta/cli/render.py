@@ -192,6 +192,16 @@ def _render_vehicles_use(data: dict) -> None:
 _RENDERERS["vehicles use"] = _render_vehicles_use
 
 
+def _fmt_quantity(q: dict | None) -> str:
+    if not isinstance(q, dict):
+        return _val(q)
+    value = q.get("value")
+    unit = q.get("unit", "")
+    if value is None:
+        return _EM_DASH
+    return f"{value} {unit}".strip()
+
+
 def _render_status(data: dict) -> None:
     """Render four stacked panels: Telemetry, Location, Lock Status, Health."""
     # Telemetry
@@ -202,32 +212,54 @@ def _render_status(data: dict) -> None:
         t = Table(show_header=False, box=None, padding=(0, 1))
         t.add_column("Key", style="bold")
         t.add_column("Value")
-        for k, v in telemetry.items():
-            t.add_row(k.replace("_", " ").title(), _val(v))
+        t.add_row("Fuel Type", _val(telemetry.get("fuelType")))
+        t.add_row(
+            "Fuel Level",
+            _val(telemetry.get("fuelLevel")) + "%"
+            if telemetry.get("fuelLevel") is not None
+            else _EM_DASH,
+        )
+        t.add_row("Odometer", _fmt_quantity(telemetry.get("odometer")))
+        t.add_row("Range Remaining", _fmt_quantity(telemetry.get("distanceToEmpty")))
+        t.add_row("Last Updated", _val(telemetry.get("timestamp")))
         _console.print(Panel(t, title="Telemetry", border_style="blue"))
 
     # Location
     location = data.get("location")
-    if location is None:
+    vehicle_loc = (location or {}).get("vehicleLocation") if location else None
+    if vehicle_loc is None:
         _console.print(Panel("Not available", title="Location", border_style="blue"))
     else:
         t = Table(show_header=False, box=None, padding=(0, 1))
         t.add_column("Key", style="bold")
         t.add_column("Value")
-        for k, v in location.items():
-            t.add_row(k.replace("_", " ").title(), _val(v))
+        t.add_row("Latitude", _val(vehicle_loc.get("latitude")))
+        t.add_row("Longitude", _val(vehicle_loc.get("longitude")))
+        t.add_row("Display Name", _val(vehicle_loc.get("displayName")))
+        t.add_row("Last Updated", _val(vehicle_loc.get("locationAcquisitionDatetime")))
         _console.print(Panel(t, title="Location", border_style="blue"))
 
-    # Lock Status
-    lock = data.get("lock_status")
-    if lock is None:
+    # Lock Status — from remote_status.vehicleStatus
+    remote = data.get("remote_status") or {}
+    vehicle_status = remote.get("vehicleStatus") or []
+    lock_rows: list[tuple[str, str]] = []
+    for category in vehicle_status:
+        for section in category.get("sections") or []:
+            label = (
+                section.get("section", "").replace("carstatus_item_", "").replace("_", " ").title()
+            )
+            values = [
+                v.get("value", "").replace("carstatus_", "") for v in section.get("values") or []
+            ]
+            lock_rows.append((label, ", ".join(values)))
+    if not lock_rows:
         _console.print(Panel("Not available", title="Lock Status", border_style="blue"))
     else:
         t = Table(show_header=False, box=None, padding=(0, 1))
         t.add_column("Key", style="bold")
         t.add_column("Value")
-        for k, v in lock.items():
-            t.add_row(k.replace("_", " ").title(), _val(v))
+        for label, value in lock_rows:
+            t.add_row(label, value)
         _console.print(Panel(t, title="Lock Status", border_style="blue"))
 
     # Health
@@ -235,12 +267,12 @@ def _render_status(data: dict) -> None:
     if health is None:
         _console.print(Panel("Not available", title="Health", border_style="blue"))
     else:
-        t = Table(show_header=False, box=None, padding=(0, 1))
-        t.add_column("Key", style="bold")
-        t.add_column("Value")
-        for k, v in health.items():
-            t.add_row(k.replace("_", " ").title(), _val(v))
-        _console.print(Panel(t, title="Health", border_style="blue"))
+        warnings = health.get("warning") or []
+        if not warnings:
+            _console.print(Panel("No warnings", title="Health", border_style="blue"))
+        else:
+            content = "\n".join(str(w) for w in warnings)
+            _console.print(Panel(content, title="Health", border_style="yellow"))
 
 
 _RENDERERS["status"] = _render_status
@@ -314,13 +346,13 @@ _RENDERERS["electric set-charging-time"] = _render_electric_schedule
 
 def _render_climate_status(data: dict) -> None:
     cs = data.get("climate_status") or {}
+    status_code = cs.get("status")
+    running_str = "Yes" if status_code else ("No" if status_code is not None else _EM_DASH)
     t = Table(show_header=False, box=None, padding=(0, 1))
     t.add_column("Key", style="bold")
     t.add_column("Value")
-    t.add_row("Running", _val(cs.get("running")))
-    t.add_row("Target Temp", _val(cs.get("target_temperature")))
-    t.add_row("Interior Temp", _val(cs.get("interior_temperature")))
-    t.add_row("Last Updated", _val(cs.get("last_updated")))
+    t.add_row("Running", running_str)
+    t.add_row("Type", _val(cs.get("type")))
     _console.print(Panel(t, title="Climate Status", border_style="blue"))
 
 
@@ -329,15 +361,23 @@ _RENDERERS["climate status"] = _render_climate_status
 
 def _render_climate_settings(data: dict) -> None:
     cs = data.get("climate_settings") or {}
-    settings_on = cs.get("settings_on")
+    settings_on = cs.get("settingsOn")
     on_str = "Yes" if settings_on else ("No" if settings_on is not None else _EM_DASH)
-    _console.print(
-        Panel(
-            f"Settings on: {on_str}\nTemperature: {_val(cs.get('temperature'))}",
-            title="Climate Settings",
-            border_style="blue",
-        )
+    temp = cs.get("temperature")
+    unit = cs.get("temperatureUnit", "")
+    temp_str = f"{temp} °{unit}" if temp is not None else _EM_DASH
+    t = Table(show_header=False, box=None, padding=(0, 1))
+    t.add_column("Key", style="bold")
+    t.add_column("Value")
+    t.add_row("Settings On", on_str)
+    t.add_row("Temperature", temp_str)
+    t.add_row(
+        "Min Temp", f"{cs.get('minTemp')} °{unit}" if cs.get("minTemp") is not None else _EM_DASH
     )
+    t.add_row(
+        "Max Temp", f"{cs.get('maxTemp')} °{unit}" if cs.get("maxTemp") is not None else _EM_DASH
+    )
+    _console.print(Panel(t, title="Climate Settings", border_style="blue"))
 
 
 _RENDERERS["climate settings"] = _render_climate_settings
@@ -441,16 +481,28 @@ _RENDERERS["trips list"] = _render_trips_list
 
 def _render_trips_summary(data: dict) -> None:
     period = data.get("period", "")
-    summary = data.get("summary") or {}
+    raw = data.get("summary") or {}
+    payload = raw.get("payload") or {}
+    trips = payload.get("trips") or []
+
+    total_distance = sum(trip.get("summary", {}).get("length", 0) for trip in trips)
+    total_duration = sum(trip.get("summary", {}).get("duration", 0) for trip in trips)
+    scores = [
+        trip.get("scores", {}).get("global")
+        for trip in trips
+        if trip.get("scores", {}).get("global") is not None
+    ]
+    avg_score = round(sum(scores) / len(scores)) if scores else None
+
     t = Table(show_header=False, box=None, padding=(0, 1))
     t.add_column("Key", style="bold")
     t.add_column("Value")
-    t.add_row("From", _val(summary.get("from_date")))
-    t.add_row("To", _val(summary.get("to_date")))
-    t.add_row("Total Trips", _val(summary.get("total_trips")))
-    t.add_row("Total Distance", _val(summary.get("total_distance")))
-    t.add_row("Total Duration", _val(summary.get("total_duration")))
-    t.add_row("Avg Score", _val(summary.get("average_score")))
+    t.add_row("From", _val(payload.get("from")))
+    t.add_row("To", _val(payload.get("to")))
+    t.add_row("Total Trips", str(len(trips)) if trips else _EM_DASH)
+    t.add_row("Total Distance", _fmt_distance(total_distance) if trips else _EM_DASH)
+    t.add_row("Total Duration", _fmt_duration(total_duration) if trips else _EM_DASH)
+    t.add_row("Avg Score", _val(avg_score))
     _console.print(Panel(t, title=f"Trip Summary \u2014 {period}", border_style="blue"))
 
 
