@@ -306,7 +306,9 @@ class TestHumanModeStatus:
 
 class TestHumanModeTrips:
     def test_trips_list_empty(self):
-        envelope = env.ok({"vin": "VIN123", "trips": [], "_routes_flag": False})
+        envelope = env.ok(
+            {"vin": "VIN123", "trips": {"payload": {"trips": []}}, "_routes_flag": False}
+        )
         stdout, _ = _capture_render_output(envelope, "trips list")
         assert "No trips found" in stdout
 
@@ -314,16 +316,24 @@ class TestHumanModeTrips:
         envelope = env.ok(
             {
                 "vin": "VIN123",
-                "trips": [
-                    {
-                        "date": "2026-03-24",
-                        "duration": "30m",
-                        "distance": "25 km",
-                        "start_location": "Home",
-                        "end_location": "Work",
-                        "score": 95,
+                "trips": {
+                    "payload": {
+                        "trips": [
+                            {
+                                "summary": {
+                                    "startTs": "2026-03-24T07:39:09Z",
+                                    "duration": 1532,
+                                    "length": 7956,
+                                    "startLat": 59.4427,
+                                    "startLon": 24.7646,
+                                    "endLat": 59.4157,
+                                    "endLon": 24.7269,
+                                },
+                                "scores": {"global": 73},
+                            }
+                        ]
                     }
-                ],
+                },
                 "_routes_flag": False,
             }
         )
@@ -331,7 +341,30 @@ class TestHumanModeTrips:
         assert "2026-03-24" in stdout
 
     def test_trips_list_routes_note(self):
-        envelope = env.ok({"vin": "VIN123", "trips": [{}], "_routes_flag": True})
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "trips": {
+                    "payload": {
+                        "trips": [
+                            {
+                                "summary": {
+                                    "startTs": "2026-03-24T07:39:09Z",
+                                    "duration": 600,
+                                    "length": 5000,
+                                    "startLat": 59.0,
+                                    "startLon": 24.0,
+                                    "endLat": 59.1,
+                                    "endLon": 24.1,
+                                },
+                                "scores": {"global": 80},
+                            }
+                        ]
+                    }
+                },
+                "_routes_flag": True,
+            }
+        )
         stdout, _ = _capture_render_output(envelope, "trips list")
         assert "--json" in stdout
 

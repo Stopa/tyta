@@ -382,30 +382,53 @@ def _render_climate_off(data: dict) -> None:
 _RENDERERS["climate off"] = _render_climate_off
 
 
+def _fmt_duration(seconds: int | None) -> str:
+    if seconds is None:
+        return _EM_DASH
+    h, rem = divmod(int(seconds), 3600)
+    m = rem // 60
+    return f"{h}h {m}m" if h else f"{m}m"
+
+
+def _fmt_distance(meters: int | None) -> str:
+    if meters is None:
+        return _EM_DASH
+    return f"{meters / 1000:.1f} km"
+
+
+def _fmt_latlon(lat: float | None, lon: float | None) -> str:
+    if lat is None or lon is None:
+        return _EM_DASH
+    return f"{lat:.4f}, {lon:.4f}"
+
+
 def _render_trips_list(data: dict) -> None:
-    trips = data.get("trips", [])
+    raw = data.get("trips") or {}
+    trip_list = raw.get("payload", {}).get("trips", []) if isinstance(raw, dict) else []
     routes_flag = data.get("_routes_flag", False)
 
-    if not trips:
+    if not trip_list:
         _console.print(Panel("No trips found for the selected period.", title="Trips"))
         return
 
     table = Table(title="Trips", show_header=True, header_style="bold")
-    table.add_column("Date")
+    table.add_column("Date (UTC)")
     table.add_column("Duration")
     table.add_column("Distance")
-    table.add_column("Start Location")
-    table.add_column("End Location")
+    table.add_column("Start (lat, lon)")
+    table.add_column("End (lat, lon)")
     table.add_column("Score")
 
-    for trip in trips:
+    for trip in trip_list:
+        s = trip.get("summary") or {}
+        scores = trip.get("scores") or {}
         table.add_row(
-            _val(trip.get("date")),
-            _val(trip.get("duration")),
-            _val(trip.get("distance")),
-            _val(trip.get("start_location")),
-            _val(trip.get("end_location")),
-            _val(trip.get("score")),
+            _val(s.get("startTs", "").replace("T", " ").replace("Z", "") or None),
+            _fmt_duration(s.get("duration")),
+            _fmt_distance(s.get("length")),
+            _fmt_latlon(s.get("startLat"), s.get("startLon")),
+            _fmt_latlon(s.get("endLat"), s.get("endLon")),
+            _val(scores.get("global")),
         )
     _console.print(table)
 
