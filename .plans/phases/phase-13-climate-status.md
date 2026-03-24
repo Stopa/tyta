@@ -1,7 +1,7 @@
 # Phase 13: Enhanced Climate & Status — Implementation Plan
 
 ## Status
-in progress
+awaiting review
 
 ## Overview
 Extends the climate status and settings responses with additional fields surfaced
@@ -13,21 +13,21 @@ and `occurrence_date` from `RemoteStatusModel`.
 
 ## Acceptance Criteria
 All must be true before this phase is marked complete:
-- [ ] All quality gates pass (see Step 4 in master.md)
-- [ ] `tyta climate status` shows current temp, target temp, started_at, duration, defogger status
-- [ ] `tyta climate settings` shows AC operations with per-parameter enabled/available flags
-- [ ] `tyta status` shows caution count and occurrence date
+- [x] All quality gates pass (see Step 4 in master.md)
+- [x] `tyta climate status` shows current temp, target temp, started_at, duration, defogger status
+- [x] `tyta climate settings` shows AC operations with per-parameter enabled/available flags
+- [x] `tyta status` shows caution count and occurrence date
 
 ## Task Breakdown
-- [ ] `tyta climate status` — extend response envelope with: current_temperature, target_temperature, started_at, duration, options.front_defogger, options.rear_defogger
-- [ ] Update `_render_climate_status` in cli/render.py to show new fields
-- [ ] `tyta climate settings` — extend response envelope with ac_operations list
-- [ ] Update `_render_climate_settings` in cli/render.py to show ac_operations panels
-- [ ] `tyta status` — extend response envelope with caution_overall_count and occurrence_date from remote_status payload
-- [ ] Update `_render_status` in cli/render.py to show caution count and occurrence date
-- [ ] Add/extend tests in test_climate.py for new fields
-- [ ] Add/extend tests in test_render.py for new render sections
-- [ ] All quality gates pass
+- [x] `tyta climate status` — extend response envelope with: current_temperature, target_temperature, started_at, duration, options.front_defogger, options.rear_defogger
+- [x] Update `_render_climate_status` in cli/render.py to show new fields
+- [x] `tyta climate settings` — extend response envelope with ac_operations list
+- [x] Update `_render_climate_settings` in cli/render.py to show ac_operations panels
+- [x] `tyta status` — extend response envelope with caution_overall_count and occurrence_date from remote_status payload
+- [x] Update `_render_status` in cli/render.py to show caution count and occurrence date
+- [x] Add/extend tests in test_climate.py for new fields
+- [x] Add/extend tests in test_render.py for new render sections
+- [x] All quality gates pass
 
 ## Progress Notes
 - The `get_climate_status` function already returns the raw `payload` dict from the API.
@@ -46,4 +46,4 @@ All must be true before this phase is marked complete:
 - Spec: ../spec.md
 - Workflow: ../workflow.md
 - Branch: phase/13-climate-status
-- PR: (add when opened)
+- PR: https://github.com/Stopa/tyta-cli/pull/11
