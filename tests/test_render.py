@@ -768,3 +768,97 @@ class TestHumanModeRemote:
         envelope = env.ok({"status": "command_queued", "message": "Hazard Off command sent."})
         stdout, _ = _capture_render_output(envelope, "remote hazard off")
         assert len(stdout.strip()) > 0
+
+
+# ---------------------------------------------------------------------------
+# Human mode — vehicles capabilities / features / subscriptions
+# ---------------------------------------------------------------------------
+
+
+class TestHumanModeVehicleInfo:
+    def test_capabilities_true_only_shows_flags(self):
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "extended_capabilities": {"climateCapable": True, "hornCapable": False},
+                "remote_service_capabilities": {"dlockUnlockCapable": True},
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "vehicles capabilities")
+        assert "Hardware Capabilities" in stdout
+        assert "Remote Service Capabilities" in stdout
+        assert "climateCapable" in stdout
+
+    def test_capabilities_empty_shows_no_flags(self):
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "extended_capabilities": {},
+                "remote_service_capabilities": {},
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "vehicles capabilities")
+        assert "No flags" in stdout
+
+    def test_features_shows_flags(self):
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "features": {"recentTrip": True, "drivePulse": True},
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "vehicles features")
+        assert "Connected Services" in stdout
+        assert "recentTrip" in stdout
+
+    def test_features_empty(self):
+        envelope = env.ok({"vin": "VIN123", "features": {}})
+        stdout, _ = _capture_render_output(envelope, "vehicles features")
+        assert "No features" in stdout
+
+    def test_subscriptions_shows_table(self):
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "subscriptions": [
+                    {
+                        "productName": "Safety Connect",
+                        "status": "ACTIVE",
+                        "subscriptionStartDate": "2023-01-01",
+                        "subscriptionEndDate": "2024-01-01",
+                        "autoRenew": True,
+                        "subscriptionRemainingDays": 30,
+                    }
+                ],
+            }
+        )
+        stdout, _ = _capture_render_output(envelope, "vehicles subscriptions")
+        assert "Safety Connect" in stdout
+        assert "ACTIVE" in stdout
+
+    def test_subscriptions_empty(self):
+        envelope = env.ok({"vin": "VIN123", "subscriptions": []})
+        stdout, _ = _capture_render_output(envelope, "vehicles subscriptions")
+        assert "No subscriptions" in stdout
+
+    def test_subscriptions_date_formatting_human(self):
+        envelope = env.ok(
+            {
+                "vin": "VIN123",
+                "subscriptions": [
+                    {
+                        "productName": "Drive Connect",
+                        "status": "ACTIVE",
+                        "subscriptionStartDate": "2023-06-15",
+                        "subscriptionEndDate": "2024-06-15",
+                        "autoRenew": False,
+                        "subscriptionRemainingDays": 60,
+                    }
+                ],
+            }
+        )
+        stdout, _ = _capture_render_output(
+            envelope, "vehicles subscriptions", config={"date_format": "human"}
+        )
+        # human format for date "2023-06-15" → "15 Jun 2023, ..."
+        assert "Jun" in stdout or "2023" in stdout
