@@ -36,9 +36,15 @@ no `tyta auth login` step is needed.
 ## How the server boots
 
 `server/main.py` runs under the system Python 3 that Claude Desktop finds on `PATH`. On first
-launch it creates a virtualenv at `.venv/` inside the extension directory, installs `tyta-cli`
-from PyPI into it, then replaces itself with the venv Python running the MCP server. Subsequent
-launches skip straight to the exec step since the venv already exists.
+launch it creates a virtualenv at `.venv/` inside the extension directory, installs
+`tyta-cli==<version>` (pinned to the exact version recorded in `manifest.json`) from PyPI into
+it, writes the installed version to `.venv/.tyta-version`, then replaces itself with the venv
+Python running the MCP server.
+
+On subsequent launches the bootstrap reads `.venv/.tyta-version` and compares it against
+`manifest.json`. If the versions match the venv is reused with no pip call; if they differ
+(because the MCPB bundle was updated to a newer release) the bootstrap reinstalls the pinned
+version and updates `.tyta-version` before handing off to the MCP server.
 
 ## How authentication works
 
