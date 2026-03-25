@@ -375,6 +375,57 @@ will **not execute** unless the AI passes `confirm: true` as a parameter. This p
 assistant from accidentally triggering physical vehicle commands. When asking Claude to lock your
 car, it will confirm with you before sending the command.
 
+### Headless / env var authentication for MCP
+
+The MCP server can authenticate automatically using environment variables — no `tyta auth login`
+step required. Set `TOYOTA_USERNAME` and `TOYOTA_PASSWORD` before starting the server:
+
+```json
+{
+  "mcpServers": {
+    "tyta": {
+      "command": "tyta-mcp",
+      "env": {
+        "TOYOTA_USERNAME": "user@example.com",
+        "TOYOTA_PASSWORD": "secret"
+      }
+    }
+  }
+}
+```
+
+If a valid cached token already exists at `~/.config/tyta-cli/auth.json`, the env vars are not
+needed. When no cached token is found and env vars are set, the server performs a full login on
+the first tool call and caches the token for subsequent calls.
+
+## MCPB Bundle
+
+For single-click installation in Claude Desktop without any CLI setup, use the MCPB bundle in
+the `mcpb/` directory of this repository.
+
+### What it provides
+
+- No `tyta auth login` required — Claude Desktop collects your Toyota credentials via its
+  installation dialog and passes them securely to the server as environment variables.
+- No Python installation required — the `uv` runtime managed by Claude Desktop handles
+  dependency installation automatically.
+- All 14 MCP tools are available immediately after installation.
+
+### How to install
+
+1. Build the bundle archive from the project root:
+
+   ```bash
+   cd mcpb && zip -r ../tyta-cli.mcpb manifest.json pyproject.toml server/ README.md
+   ```
+
+2. Open Claude Desktop and go to **Settings > Extensions**.
+3. Drag and drop `tyta-cli.mcpb` into the installation dialog (or use **Install from file**).
+4. Enter your **Toyota Account Email** and **Toyota Account Password** when prompted.
+5. Click **Install** — the server is ready to use.
+
+See `mcpb/README.md` for full details on the bundle structure and packaging.
+
 ---
 
 ## Acknowledgements
