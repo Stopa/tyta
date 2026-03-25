@@ -67,7 +67,7 @@ The hand-off strategy is platform-specific:
 The server receives `TOYOTA_USERNAME` and `TOYOTA_PASSWORD` as environment variables set by
 Claude Desktop from your saved user config. On the first tool call, if no cached token exists,
 `tyta.mcp.tools._get_client()` performs a full login and caches the token at
-`~/.config/tyta-cli/auth.json`. Subsequent calls reuse the cached token and refresh it
+`~/.config/tyta/auth.json`. Subsequent calls reuse the cached token and refresh it
 automatically when it expires.
 
 ## Releasing

@@ -85,7 +85,7 @@ def _run_bootstrap(
                     "pip",
                     "install",
                     "--quiet",
-                    f"tyta-cli=={_expected}",
+                    f"tyta=={_expected}",
                 ]
             )
             _version_file.write_text(_expected)

@@ -33,6 +33,7 @@ pytest-asyncio = ">=0.23"
 pytest-cov = ">=5.0"
 respx = ">=0.21"
 ruff = ">=0.9"
+mcp = ">=1.26.0,<2.0.0"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
