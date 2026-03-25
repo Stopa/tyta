@@ -485,6 +485,76 @@ class TestVinResolutionEnvVar:
 # ---------------------------------------------------------------------------
 
 
+# ---------------------------------------------------------------------------
+# Auto-auth via env vars
+# ---------------------------------------------------------------------------
+
+
+class TestAutoAuthEnvVars:
+    """_get_client() falls back to env-var login when no token file exists."""
+
+    @pytest.mark.asyncio
+    async def test_auto_auth_when_no_token_file(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """When token file is absent but env vars are set, login is called."""
+        monkeypatch.setenv("TOYOTA_USERNAME", "envuser@example.com")
+        monkeypatch.setenv("TOYOTA_PASSWORD", "envpassword")
+
+        token_data = {**SAMPLE_TOKEN_DATA, "username": "envuser@example.com"}
+
+        with (
+            patch("tyta.mcp.tools.get_auth_path", return_value=tmp_path / "auth.json"),
+            patch("tyta.mcp.tools.login", new=AsyncMock(return_value=token_data)) as mock_login,
+        ):
+            from tyta.mcp.tools import _get_client
+
+            client = await _get_client()
+
+        mock_login.assert_called_once_with(
+            "envuser@example.com", "envpassword", tmp_path / "auth.json"
+        )
+        assert client is not None
+
+    @pytest.mark.asyncio
+    async def test_raises_runtime_error_when_no_token_and_no_env_vars(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """When token file is absent and env vars are not set, RuntimeError is raised."""
+        monkeypatch.delenv("TOYOTA_USERNAME", raising=False)
+        monkeypatch.delenv("TOYOTA_PASSWORD", raising=False)
+
+        with patch("tyta.mcp.tools.get_auth_path", return_value=tmp_path / "auth.json"):
+            from tyta.mcp.tools import _get_client
+
+            with pytest.raises(RuntimeError, match="Not authenticated"):
+                await _get_client()
+
+    @pytest.mark.asyncio
+    async def test_raises_runtime_error_when_only_username_set(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Partial env vars (only username) still raise RuntimeError."""
+        monkeypatch.setenv("TOYOTA_USERNAME", "envuser@example.com")
+        monkeypatch.delenv("TOYOTA_PASSWORD", raising=False)
+
+        with patch("tyta.mcp.tools.get_auth_path", return_value=tmp_path / "auth.json"):
+            from tyta.mcp.tools import _get_client
+
+            with pytest.raises(RuntimeError, match="Not authenticated"):
+                await _get_client()
+
+    @pytest.mark.asyncio
+    async def test_stored_token_used_without_env_vars(self, valid_token_file: Path) -> None:
+        """When a valid token file exists, env vars are not needed."""
+        with patch("tyta.mcp.tools.get_auth_path", return_value=valid_token_file):
+            from tyta.mcp.tools import _get_client
+
+            client = await _get_client()
+
+        assert client is not None
+
+
 class TestNoCliImports:
     def test_tools_module_has_no_cli_imports(self) -> None:
         import ast
