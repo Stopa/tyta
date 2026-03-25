@@ -317,15 +317,17 @@ tyta --show-completion fish
 
 ## MCP Server
 
-tyta-cli includes an MCP (Model Context Protocol) server that exposes Toyota Connected Services
-operations as structured tools for AI assistants such as Claude Desktop. This lets an AI assistant
-query vehicle data and send remote commands on your behalf.
+tyta-cli includes an MCP (Model Context Protocol) server ([`tyta/mcp/`](tyta/mcp/)) that exposes
+Toyota Connected Services operations as structured tools for AI assistants such as Claude Desktop.
+This lets an AI assistant query vehicle data and send remote commands on your behalf.
 
 ### Option 1 — Single-click install (MCPB bundle)
 
 The easiest way to get started. Download the latest `tyta.mcpb` bundle from the
 [releases page](https://github.com/Stopa/tyta-cli/releases/latest), open it in Claude Desktop,
 and enter your Toyota credentials in the installation dialog. No CLI setup, no config file editing.
+
+See [`mcpb/`](mcpb/) for the bundle source and packaging details.
 
 **What it does:**
 - Collects your Toyota email and password via Claude Desktop's installation UI and stores them
