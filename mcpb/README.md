@@ -10,6 +10,9 @@ An MCPB bundle is a zip archive that Claude Desktop (and other MCPB-compatible c
 directly. The client reads `manifest.json`, prompts the user for any `user_config` fields
 (in this case Toyota account credentials), and wires up the MCP server automatically.
 
+See the [MCPB specification](https://github.com/modelcontextprotocol/mcpb) for full documentation
+on the bundle format, manifest fields, and how to build your own.
+
 ## Bundle contents
 
 ```
