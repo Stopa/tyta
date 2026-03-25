@@ -15,44 +15,44 @@ directly. The client reads `manifest.json`, prompts the user for any `user_confi
 ```
 mcpb/
   manifest.json     # MCPB manifest (v0.3)
-  pyproject.toml    # Lists tyta-cli as a uv dependency
+  pyproject.toml    # Declares tyta-cli as a dependency (used by the bootstrap)
   server/
-    main.py         # Entry point: runs tyta.mcp.server.main()
+    main.py         # Bootstrap: creates a venv, installs tyta-cli, then runs the MCP server
   README.md         # This file
 ```
 
-## How to pack the bundle
+## How to install
 
-From the project root, create the zip archive:
+Download `tyta.mcpb` from the [latest release](https://github.com/Stopa/tyta-cli/releases/latest),
+open it in Claude Desktop, and follow the installation dialog.
 
-```bash
-cd mcpb
-zip -r ../tyta-cli.mcpb manifest.json pyproject.toml server/ README.md
-```
+Claude Desktop will prompt for your **Toyota Account Email** and **Toyota Account Password**.
+These are stored securely and passed as environment variables to the MCP server on each run —
+no `tyta auth login` step is needed.
 
-The resulting `tyta-cli.mcpb` file can be shared and installed directly.
+## How the server boots
 
-## How to install in Claude Desktop
+`server/main.py` runs under the system Python 3 that Claude Desktop finds on `PATH`. On first
+launch it creates a virtualenv at `.venv/` inside the extension directory, installs `tyta-cli`
+from PyPI into it, then replaces itself with the venv Python running the MCP server. Subsequent
+launches skip straight to the exec step since the venv already exists.
 
-1. Open Claude Desktop.
-2. Go to **Settings > Extensions** (or use the installation dialog).
-3. Drag and drop `tyta-cli.mcpb` into the dialog, or use **Install from file**.
-4. Claude Desktop will prompt you to enter your **Toyota Account Email** and **Toyota Account Password**.
-5. The credentials are stored securely and passed as `TOYOTA_USERNAME` / `TOYOTA_PASSWORD` env vars
-   to the MCP server on each run.
+## How authentication works
 
-No `tyta auth login` step is needed — the server auto-authenticates on the first tool call using
-the credentials you entered during installation.
-
-## How the server authenticates
-
-The MCP server receives `TOYOTA_USERNAME` and `TOYOTA_PASSWORD` via environment variables set by
-Claude Desktop from your saved user config. On the first tool call, if no cached token file exists,
-`tyta.mcp.tools._get_client()` performs a full OAuth2 login and caches the resulting token
-at `~/.config/tyta-cli/auth.json`. Subsequent calls reuse the cached token and refresh it
+The server receives `TOYOTA_USERNAME` and `TOYOTA_PASSWORD` as environment variables set by
+Claude Desktop from your saved user config. On the first tool call, if no cached token exists,
+`tyta.mcp.tools._get_client()` performs a full login and caches the token at
+`~/.config/tyta-cli/auth.json`. Subsequent calls reuse the cached token and refresh it
 automatically when it expires.
 
-## Dependencies
+## Releasing
 
-The `uv` runtime (managed by Claude Desktop) installs `tyta-cli` from PyPI into an isolated
-environment before starting the server. No user Python installation is required.
+The `.mcpb` bundle is built and uploaded automatically by the GitHub Actions release workflow —
+there is no manual packing step. To cut a new release:
+
+1. Bump `version` in `pyproject.toml`
+2. Commit and push to `main`
+3. Create a GitHub Release tagged `vX.Y.Z`
+
+The workflow runs tests, publishes to PyPI, packs the bundle with `mcpb pack`, and attaches
+`tyta.mcpb` to the release.
