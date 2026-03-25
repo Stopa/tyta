@@ -2,9 +2,17 @@
 
 from __future__ import annotations
 
+import sys
 from typing import Any
 
-from mcp.server.fastmcp import FastMCP
+try:
+    from mcp.server.fastmcp import FastMCP
+except ImportError:
+    print(
+        "tyta-mcp requires the mcp extras. Install with: pip install tyta-cli[mcp]",
+        file=sys.stderr,
+    )
+    sys.exit(1)
 
 from tyta.mcp.tools import (
     tool_auth_status,

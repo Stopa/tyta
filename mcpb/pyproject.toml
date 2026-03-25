@@ -4,5 +4,5 @@ version = "0.1.0"
 description = "MCPB bundle entry point for tyta-cli"
 requires-python = ">=3.10"
 dependencies = [
-    "tyta-cli",
+    "tyta-cli[mcp]",
 ]
