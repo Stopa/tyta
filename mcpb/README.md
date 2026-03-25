@@ -38,13 +38,29 @@ no `tyta auth login` step is needed.
 `server/main.py` runs under the system Python 3 that Claude Desktop finds on `PATH`. On first
 launch it creates a virtualenv at `.venv/` inside the extension directory, installs
 `tyta==<version>` (pinned to the exact version recorded in `manifest.json`) from PyPI into
-it, writes the installed version to `.venv/.tyta-version`, then replaces itself with the venv
-Python running the MCP server.
+it, writes the installed version to `.venv/.tyta-version`, then hands off to the venv Python
+running the MCP server.
 
 On subsequent launches the bootstrap reads `.venv/.tyta-version` and compares it against
 `manifest.json`. If the versions match the venv is reused with no pip call; if they differ
 (because the MCPB bundle was updated to a newer release) the bootstrap reinstalls the pinned
 version and updates `.tyta-version` before handing off to the MCP server.
+
+The hand-off strategy is platform-specific:
+
+- **macOS / Linux:** `os.execv` replaces the bootstrap process image in-place, keeping the
+  same stdin/stdout/stderr file descriptors that the MCP stdio transport requires.
+- **Windows:** `os.execv` on Windows spawns a child process and exits the parent immediately
+  with code 0, which disconnects the stdio pipe. The bootstrap uses `subprocess.run` instead,
+  which keeps the stdio file descriptors connected for the lifetime of the MCP server process.
+
+## Platform support
+
+| Platform | Status |
+|---|---|
+| macOS | Supported |
+| Linux | Supported |
+| Windows | Supported |
 
 ## How authentication works
 
