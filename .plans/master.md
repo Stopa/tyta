@@ -38,6 +38,7 @@ This table is the single source of truth for phase progress. Agents must update 
 | 19 | MCPB Venv Auto-Update | complete | 18 | phases/phase-19-mcpb-auto-update.md | phase/19-mcpb-auto-update |
 | 20 | MCP Optional Extras | complete | 18 | phases/phase-20-mcp-optional-extras.md | phase/20-mcp-optional-extras |
 | 21 | MCPB Windows Support | not started | 19 | phases/phase-21-mcpb-windows.md | phase/21-mcpb-windows |
+| 22 | Rename Package to `tyta` | not started | — | phases/phase-22-rename-to-tyta.md | phase/22-rename-to-tyta |
 
 **Status values:** `not started` | `in progress` | `awaiting review` | `complete` | `blocked`
 
@@ -50,6 +51,8 @@ This table is the single source of truth for phase progress. Agents must update 
 **Phases 15 and 16 can be developed in parallel** — they share no files and both depend only on Phase 14 being complete.
 
 **Phases 19 and 20 can be developed in parallel** — they share no files and both depend only on Phase 18 being complete. Phase 21 depends on Phase 19 (both touch `mcpb/server/main.py`).
+
+**Phases 21 and 22 can be developed in parallel** — they touch different files (21: `mcpb/server/main.py`, manifest; 22: `pyproject.toml`, README, plan docs).
 
 ---
 
