@@ -35,6 +35,9 @@ This table is the single source of truth for phase progress. Agents must update 
 | 16 | Shell Completions | complete | 14 | phases/phase-16-shell-completions.md | phase/16-shell-completions |
 | 17 | MCP Server | complete | 15 | phases/phase-17-mcp-server.md | phase/17-mcp-server |
 | 18 | MCP Auto-Auth | complete | 17 | phases/phase-18-mcp-auto-auth.md | phase/18-mcp-auto-auth |
+| 19 | MCPB Venv Auto-Update | not started | 18 | phases/phase-19-mcpb-auto-update.md | phase/19-mcpb-auto-update |
+| 20 | MCP Optional Extras | not started | 18 | phases/phase-20-mcp-optional-extras.md | phase/20-mcp-optional-extras |
+| 21 | MCPB Windows Support | not started | 19 | phases/phase-21-mcpb-windows.md | phase/21-mcpb-windows |
 
 **Status values:** `not started` | `in progress` | `awaiting review` | `complete` | `blocked`
 
@@ -45,6 +48,8 @@ This table is the single source of truth for phase progress. Agents must update 
 **Phases 11, 12, and 13 can be developed in parallel** — they share no core/cli files and all depend only on Phase 9 being complete. They each touch different functions in `cli/render.py`; merge conflicts are trivial (adding new functions to a shared file).
 
 **Phases 15 and 16 can be developed in parallel** — they share no files and both depend only on Phase 14 being complete.
+
+**Phases 19 and 20 can be developed in parallel** — they share no files and both depend only on Phase 18 being complete. Phase 21 depends on Phase 19 (both touch `mcpb/server/main.py`).
 
 ---
 
