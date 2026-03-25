@@ -1,3 +1,3 @@
-"""tyta-cli — Toyota Connected Services CLI."""
+"""tyta — Toyota Connected Services CLI."""
 
 __version__ = "0.1.0"

@@ -1,11 +1,11 @@
-# tyta-cli — Specification
+# tyta — Specification
 
 ## Overview
 
-`tyta-cli` is a Python CLI tool that communicates directly with the Toyota Connected Services API (EU only). It reimplements the HTTP layer rather than wrapping `pytoyoda`, enabling a clean, ergonomic design without internal coupling to a third-party library.
+`tyta` is a Python CLI tool that communicates directly with the Toyota Connected Services API (EU only). It reimplements the HTTP layer rather than wrapping `pytoyoda`, enabling a clean, ergonomic design without internal coupling to a third-party library.
 
 - CLI invocation: `tyta`
-- Package name: `tyta-cli`
+- Package name: `tyta`
 - Python module: `tyta`
 - Python version: `>=3.10,<4.0`
 
@@ -128,7 +128,7 @@ The `../pytoyoda/pytoyoda/` directory is the authoritative reference for the Toy
 
 ### 1. No pytoyoda dependency
 
-`tyta-cli` reimplements the HTTP client directly. `pytoyoda` is not a dependency. This eliminates coupling to internal implementation details (`_TOKEN_CACHE`, `vehicle._api`, `@property` vs `@computed_field` serialization issues) that made wrapping it awkward for a CLI.
+`tyta` reimplements the HTTP client directly. `pytoyoda` is not a dependency. This eliminates coupling to internal implementation details (`_TOKEN_CACHE`, `vehicle._api`, `@property` vs `@computed_field` serialization issues) that made wrapping it awkward for a CLI.
 
 The `pytoyoda` directory at `../pytoyoda/` serves as the authoritative **reference implementation** — read its source to understand API endpoints, request shapes, and response models. Do not import from it.
 
@@ -383,13 +383,13 @@ def main(debug: bool = False, ...):
 ### 14. Packaging & Distribution
 
 - Managed with **Poetry**
-- Primary install method: **pipx** (`pipx install tyta-cli`)
+- Primary install method: **pipx** (`pipx install tyta`)
 - Entry point declared in `pyproject.toml`:
   ```toml
   [project.scripts]
   tyta = "tyta.cli.main:app"
   ```
-- Published to PyPI under `tyta-cli`
+- Published to PyPI under `tyta`
 - Development install: `pipx install --editable .`
 
 ---
@@ -423,7 +423,7 @@ No other runtime dependencies. stdlib covers `json`, `asyncio`, `getpass`, `path
 ## Project Structure
 
 ```
-tyta-cli/
+tyta/
 ├── tyta/
 │   ├── __init__.py
 │   ├── core/

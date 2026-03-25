@@ -4,11 +4,11 @@
 complete
 
 ## Overview
-Add a `tyta/mcp/` module that exposes tyta-cli operations as MCP (Model Context Protocol) tools. This allows AI assistants (Claude, etc.) to call tyta commands directly as structured tool calls, using the same `core/` functions the CLI uses — no duplication of business logic.
+Add a `tyta/mcp/` module that exposes tyta operations as MCP (Model Context Protocol) tools. This allows AI assistants (Claude, etc.) to call tyta commands directly as structured tool calls, using the same `core/` functions the CLI uses — no duplication of business logic.
 
 `core/` was designed from the start to be decoupled from `cli/` for exactly this purpose.
 
-**Distribution:** The MCP server ships in the same `tyta-cli` PyPI package — no separate install. A second entry point `tyta-mcp` is added to `pyproject.toml`. Users who already have `pipx install tyta-cli` get it automatically on upgrade. They then register it in their MCP client config.
+**Distribution:** The MCP server ships in the same `tyta` PyPI package — no separate install. A second entry point `tyta-mcp` is added to `pyproject.toml`. Users who already have `pipx install tyta` get it automatically on upgrade. They then register it in their MCP client config.
 
 **Authentication prerequisite:** Users must run `tyta auth login` before the MCP server can make API calls. The server reads the token from the standard file path (same as the CLI).
 
@@ -45,7 +45,7 @@ All vehicle-specific tools accept an optional `vin: str` parameter. VIN resoluti
 - [x] `tyta/mcp/` module exists with no imports from `tyta/cli/`
 - [x] All tools listed above are registered and callable
 - [x] Write-operation tools are blocked without `confirm: true`
-- [x] `tyta-mcp` entry point works after `pipx install tyta-cli`
+- [x] `tyta-mcp` entry point works after `pipx install tyta`
 - [x] VIN resolution (the 4-step order) works in MCP context
 - [x] Auth token loaded from standard path; respects `TOYOTA_AUTH_FILE` env var
 - [x] Tests cover tool registration and at least one happy-path call per tool
@@ -79,7 +79,7 @@ The README must include a "MCP Server" section covering:
 
 3. **Installation** — same package, no extra step:
    ```bash
-   pipx install tyta-cli   # already installed if using tyta CLI
+   pipx install tyta   # already installed if using tyta CLI
    ```
 
 4. **Claude Desktop config** — exact JSON snippet to paste into `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) / `%APPDATA%\Claude\claude_desktop_config.json` (Windows):
