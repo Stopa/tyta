@@ -36,8 +36,8 @@ jobs:
           jq --arg v "$VERSION" '.version = $v' mcpb/manifest.json > mcpb/manifest.tmp.json
           mv mcpb/manifest.tmp.json mcpb/manifest.json
       - name: Pack MCPB bundle
-        run: mcpb pack mcpb/ --output tyta.mcpb
+        run: mcpb pack mcpb/
       - name: Upload MCPB bundle to release
-        run: gh release upload "${{ github.ref_name }}" tyta.mcpb
+        run: gh release upload "${{ github.ref_name }}" *.mcpb
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
