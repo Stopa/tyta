@@ -4,7 +4,7 @@ on:
     types: [published]
 
 permissions:
-  contents: read    # Required for actions/checkout
+  contents: write   # Required for uploading release assets
   id-token: write   # Required for OIDC Trusted Publishing
 
 jobs:
@@ -12,6 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      # --- Python package ---
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -21,3 +23,21 @@ jobs:
       - run: poetry build
       - uses: pypa/gh-action-pypi-publish@release/v1
         # Reads from dist/, handles OIDC handshake automatically
+
+      # --- MCPB bundle ---
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - run: npm install -g @anthropic-ai/mcpb
+      - name: Sync manifest version with release tag
+        run: |
+          VERSION="${{ github.ref_name }}"
+          VERSION="${VERSION#v}"
+          jq --arg v "$VERSION" '.version = $v' mcpb/manifest.json > mcpb/manifest.tmp.json
+          mv mcpb/manifest.tmp.json mcpb/manifest.json
+      - name: Pack MCPB bundle
+        run: mcpb pack mcpb/ --output tyta.mcpb
+      - name: Upload MCPB bundle to release
+        run: gh release upload "${{ github.ref_name }}" tyta.mcpb
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

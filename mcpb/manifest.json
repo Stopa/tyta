@@ -2,7 +2,7 @@
   "manifest_version": "0.3",
   "name": "tyta-cli",
   "display_name": "tyta — Toyota Connected Services",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Query and control your Toyota vehicle from Claude Desktop: telemetry, location, lock status, EV data, climate, trips, and remote commands.",
   "long_description": "tyta exposes Toyota Connected Services (EU) as MCP tools inside Claude Desktop. Once your Toyota account credentials are entered, Claude can query live vehicle data and send remote commands on your behalf.\n\nSupported operations: authentication status, vehicle list, telemetry (fuel, odometer, 12V battery), GPS location, door lock status, vehicle health alerts, EV battery and charging status, climate control state, trip history, and four write-operation tools (lock, unlock, horn, find-vehicle).\n\nWrite operations require explicit confirmation (`confirm: true`) to prevent accidental execution.",
   "author": {
