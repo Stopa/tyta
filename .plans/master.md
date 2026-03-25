@@ -35,8 +35,8 @@ This table is the single source of truth for phase progress. Agents must update 
 | 16 | Shell Completions | complete | 14 | phases/phase-16-shell-completions.md | phase/16-shell-completions |
 | 17 | MCP Server | complete | 15 | phases/phase-17-mcp-server.md | phase/17-mcp-server |
 | 18 | MCP Auto-Auth | complete | 17 | phases/phase-18-mcp-auto-auth.md | phase/18-mcp-auto-auth |
-| 19 | MCPB Venv Auto-Update | awaiting review | 18 | phases/phase-19-mcpb-auto-update.md | phase/19-mcpb-auto-update |
-| 20 | MCP Optional Extras | in progress | 18 | phases/phase-20-mcp-optional-extras.md | phase/20-mcp-optional-extras |
+| 19 | MCPB Venv Auto-Update | complete | 18 | phases/phase-19-mcpb-auto-update.md | phase/19-mcpb-auto-update |
+| 20 | MCP Optional Extras | awaiting review | 18 | phases/phase-20-mcp-optional-extras.md | phase/20-mcp-optional-extras |
 | 21 | MCPB Windows Support | not started | 19 | phases/phase-21-mcpb-windows.md | phase/21-mcpb-windows |
 
 **Status values:** `not started` | `in progress` | `awaiting review` | `complete` | `blocked`
