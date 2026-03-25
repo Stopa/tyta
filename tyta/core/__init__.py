@@ -1,1 +1,1 @@
-"""Core business logic for tyta-cli."""
+"""Core business logic for tyta."""

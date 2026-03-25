@@ -1,1 +1,1 @@
-"""CLI layer for tyta-cli."""
+"""CLI layer for tyta."""

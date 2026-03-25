@@ -9,7 +9,7 @@ try:
     from mcp.server.fastmcp import FastMCP
 except ImportError:
     print(
-        "tyta-mcp requires the mcp extras. Install with: pip install tyta-cli[mcp]",
+        "tyta-mcp requires the mcp extras. Install with: pip install tyta[mcp]",
         file=sys.stderr,
     )
     sys.exit(1)

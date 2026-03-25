@@ -31,8 +31,8 @@ All must be true before this phase is marked complete:
 These steps must be completed by a human before the first release:
 
 1. Create a PyPI account at https://pypi.org and enable 2FA
-2. Reserve the `tyta-cli` package name on PyPI (publish a `0.0.1` placeholder if needed)
-3. On PyPI: navigate to the `tyta-cli` package → Publishing → Add trusted publisher
+2. Reserve the `tyta` package name on PyPI (publish a `0.0.1` placeholder if needed)
+3. On PyPI: navigate to the `tyta` package → Publishing → Add trusted publisher
    - Provider: GitHub Actions
    - GitHub org/user: `Stopa`
    - Repository: `tyta-cli`
