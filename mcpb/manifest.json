@@ -20,12 +20,8 @@
     "type": "python",
     "entry_point": "server/main.py",
     "mcp_config": {
-      "command": "uv",
+      "command": "python3",
       "args": [
-        "run",
-        "--with",
-        "tyta-cli",
-        "python",
         "${__dirname}/server/main.py"
       ],
       "env": {
