@@ -1,8 +1,8 @@
 [project]
 name = "tyta-mcp-bundle"
 version = "0.1.0"
-description = "MCPB bundle entry point for tyta-cli"
+description = "MCPB bundle entry point for tyta"
 requires-python = ">=3.10"
 dependencies = [
-    "tyta-cli[mcp]",
+    "tyta[mcp]",
 ]

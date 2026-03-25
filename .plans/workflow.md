@@ -1,4 +1,4 @@
-# tyta-cli — Development Workflow
+# tyta — Development Workflow
 
 ## Repository Setup
 
@@ -13,8 +13,8 @@
 Each phase maps to one branch and one worktree:
 
 ```bash
-git worktree add ../tyta-cli-phase-1 phase/1-foundation
-git worktree add ../tyta-cli-phase-2 phase/2-http-client
+git worktree add ../tyta-phase-1 phase/1-foundation
+git worktree add ../tyta-phase-2 phase/2-http-client
 # etc.
 ```
 
@@ -157,7 +157,7 @@ jobs:
 ## Packaging & Distribution
 
 - Managed with **Poetry**
-- Primary install method: **pipx** (`pipx install tyta-cli`)
+- Primary install method: **pipx** (`pipx install tyta`)
 - Development install: `pipx install --editable .`
 - Entry point in `pyproject.toml`:
   ```toml
@@ -179,7 +179,7 @@ jobs:
 
 **Trusted Publishing setup (one-time manual steps, done before first release):**
 1. Create PyPI account and enable 2FA
-2. Reserve the `tyta-cli` package name on PyPI (publish a `0.0.1` placeholder if needed)
+2. Reserve the `tyta` package name on PyPI (publish a `0.0.1` placeholder if needed)
 3. On PyPI: package → Publishing → Add trusted publisher → enter GitHub org/repo and workflow filename (`publish.yml`)
 
 PyPI version is tied to GitHub Releases, giving a clear changelog and download history in one place.

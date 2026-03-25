@@ -1,4 +1,4 @@
-# tyta-cli — Code Review Agent Instructions
+# tyta — Code Review Agent Instructions
 
 ## Role
 

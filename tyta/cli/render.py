@@ -1,4 +1,4 @@
-"""Human-readable rich output rendering for tyta-cli.
+"""Human-readable rich output rendering for tyta.
 
 Two Console instances:
 - _console: stdout (human-readable output)

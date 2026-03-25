@@ -13,7 +13,7 @@ from tyta.core import envelope as env
 
 app = typer.Typer(
     name="config",
-    help="Manage tyta-cli configuration.",
+    help="Manage tyta configuration.",
     no_args_is_help=True,
 )
 

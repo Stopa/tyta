@@ -1,6 +1,6 @@
 # tyta MCPB Bundle
 
-This directory contains the MCPB (MCP Bundle) distribution artifact for tyta-cli. It enables
+This directory contains the MCPB (MCP Bundle) distribution artifact for tyta. It enables
 single-click installation in Claude Desktop without requiring users to install Python, run CLI
 commands, or edit config files manually.
 
@@ -18,9 +18,9 @@ on the bundle format, manifest fields, and how to build your own.
 ```
 mcpb/
   manifest.json     # MCPB manifest (v0.3)
-  pyproject.toml    # Declares tyta-cli as a dependency (used by the bootstrap)
+  pyproject.toml    # Declares tyta as a dependency (used by the bootstrap)
   server/
-    main.py         # Bootstrap: creates a venv, installs tyta-cli, then runs the MCP server
+    main.py         # Bootstrap: creates a venv, installs tyta, then runs the MCP server
   README.md         # This file
 ```
 
@@ -37,7 +37,7 @@ no `tyta auth login` step is needed.
 
 `server/main.py` runs under the system Python 3 that Claude Desktop finds on `PATH`. On first
 launch it creates a virtualenv at `.venv/` inside the extension directory, installs
-`tyta-cli==<version>` (pinned to the exact version recorded in `manifest.json`) from PyPI into
+`tyta==<version>` (pinned to the exact version recorded in `manifest.json`) from PyPI into
 it, writes the installed version to `.venv/.tyta-version`, then hands off to the venv Python
 running the MCP server.
 
