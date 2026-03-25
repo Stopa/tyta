@@ -10,6 +10,12 @@ directly from the terminal or from automation scripts.
 
 > **Note:** EU region only. Requires a Toyota Connected Services account.
 
+> **Disclaimer:** This is an unofficial, community-built tool with no affiliation with Toyota.
+> It is provided **as-is**, with no warranty of any kind. Toyota may change or discontinue their
+> API at any time without notice, which may break this tool. Use at your own risk. The author
+> accepts no liability for any damage, data loss, unintended vehicle commands, or service
+> disruption arising from use of this software.
+
 ## Install
 
 ```bash
@@ -47,6 +53,7 @@ These options are accepted by every command:
 
 | Option | Env Var | Default | Description |
 |---|---|---|---|
+| `--json` | — | off | Output raw JSON envelope instead of human-readable text |
 | `--auth-file PATH` | `TOYOTA_AUTH_FILE` | `~/.config/tyta-cli/auth.json` | Path to auth token file |
 | `--config-file PATH` | `TOYOTA_CONFIG_FILE` | `~/.config/tyta-cli/config.json` | Path to config file |
 | `--debug` | — | off | Enable debug logs to stderr; show tracebacks on error |
@@ -88,8 +95,12 @@ environment variables.
 ### Vehicles
 
 ```bash
-tyta vehicles list            # List all vehicles linked to the account
-tyta vehicles use <VIN>       # Set the default VIN (validates against API)
+tyta vehicles list                    # List all vehicles linked to the account
+tyta vehicles use <VIN>               # Set the default VIN (validates against API)
+tyta vehicles info [--vin VIN]        # Model, year, colour, fuel type
+tyta vehicles capabilities [--vin VIN]
+tyta vehicles features [--vin VIN]
+tyta vehicles subscriptions [--vin VIN]
 ```
 
 ### Status
@@ -144,10 +155,11 @@ state unchanged.
 ### Trips
 
 ```bash
-tyta trips list [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--routes] [--vin VIN]
+tyta trips list [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--limit N] [--page N] [--routes] [--vin VIN]
 ```
 
-`trips list` defaults to the last 30 days. `--routes` includes per-trip route geometry.
+`trips list` defaults to the last 30 days. `--limit` controls results per page (default 10, max 50);
+`--page` selects the page (default 1). `--routes` includes per-trip route geometry.
 
 ### Remote
 
@@ -197,7 +209,13 @@ For all per-vehicle commands, the VIN is resolved in this order:
 
 ## Output Format
 
-All output is **JSON** printed to stdout. Scripts and LLMs always receive parseable output.
+By default, commands print human-readable text to stdout. Pass `--json` to get a machine-readable
+JSON envelope instead — useful for scripting, piping to `jq`, or feeding to an LLM.
+
+```bash
+tyta --json status
+tyta --json telemetry --vin JTDKB3FU803012345
+```
 
 ### Success
 
@@ -301,53 +319,64 @@ tyta --show-completion fish
 
 tyta-cli includes an MCP (Model Context Protocol) server that exposes Toyota Connected Services
 operations as structured tools for AI assistants such as Claude Desktop. This lets an AI assistant
-query vehicle data and send remote commands on your behalf without you needing to run CLI commands
-manually.
+query vehicle data and send remote commands on your behalf.
 
-### Prerequisites
+### Option 1 — Single-click install (MCPB bundle)
 
-You must be authenticated before the MCP server can make API calls:
+The easiest way to get started. Download the latest `tyta.mcpb` bundle from the
+[releases page](https://github.com/Stopa/tyta-cli/releases/latest), open it in Claude Desktop,
+and enter your Toyota credentials in the installation dialog. No CLI setup, no config file editing.
+
+**What it does:**
+- Collects your Toyota email and password via Claude Desktop's installation UI and stores them
+  securely — you never edit a JSON file.
+- Installs `tyta-cli` automatically on first launch — no Python or pip required.
+- All 14 MCP tools are available immediately after installation.
+
+**Requirements:** Claude Desktop with MCPB support.
+
+---
+
+### Option 2 — Manual setup
+
+For AI clients that don't support MCPB, or if you prefer to manage the installation yourself.
+
+**Step 1 — Install tyta-cli:**
 
 ```bash
-tyta auth login
+pipx install tyta-cli
 ```
 
-### Installation
+**Step 2 — Configure your MCP client.**
 
-The MCP server ships in the same package — no extra install step is needed:
+Pass your Toyota credentials as environment variables so the server can authenticate
+automatically on first use:
 
-```bash
-pipx install tyta-cli   # already done if you use the tyta CLI
+```json
+{
+  "mcpServers": {
+    "tyta": {
+      "command": "tyta-mcp",
+      "env": {
+        "TOYOTA_USERNAME": "user@example.com",
+        "TOYOTA_PASSWORD": "secret"
+      }
+    }
+  }
+}
 ```
 
-### Claude Desktop configuration
-
-Add the following to your Claude Desktop config file:
-
+For Claude Desktop, add this to:
 - **macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
 - **Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
 
-```json
-{
-  "mcpServers": {
-    "tyta": {
-      "command": "tyta-mcp"
-    }
-  }
-}
-```
+If installed with `pipx`, you may need the full path to `tyta-mcp`
+(e.g. `/Users/<you>/.local/bin/tyta-mcp`).
 
-If you installed with `pipx`, you may need the full path:
+Alternatively, run `tyta auth login` once beforehand and omit the `env` block — the server will
+use the cached token.
 
-```json
-{
-  "mcpServers": {
-    "tyta": {
-      "command": "/Users/<you>/.local/bin/tyta-mcp"
-    }
-  }
-}
-```
+---
 
 ### Available tools
 
@@ -375,64 +404,11 @@ will **not execute** unless the AI passes `confirm: true` as a parameter. This p
 assistant from accidentally triggering physical vehicle commands. When asking Claude to lock your
 car, it will confirm with you before sending the command.
 
-### Headless / env var authentication for MCP
-
-The MCP server can authenticate automatically using environment variables — no `tyta auth login`
-step required. Set `TOYOTA_USERNAME` and `TOYOTA_PASSWORD` before starting the server:
-
-```json
-{
-  "mcpServers": {
-    "tyta": {
-      "command": "tyta-mcp",
-      "env": {
-        "TOYOTA_USERNAME": "user@example.com",
-        "TOYOTA_PASSWORD": "secret"
-      }
-    }
-  }
-}
-```
-
-If a valid cached token already exists at `~/.config/tyta-cli/auth.json`, the env vars are not
-needed. When no cached token is found and env vars are set, the server performs a full login on
-the first tool call and caches the token for subsequent calls.
-
-## MCPB Bundle
-
-For single-click installation in Claude Desktop without any CLI setup, use the MCPB bundle in
-the `mcpb/` directory of this repository.
-
-### What it provides
-
-- No `tyta auth login` required — Claude Desktop collects your Toyota credentials via its
-  installation dialog and passes them securely to the server as environment variables.
-- No Python installation required — the `uv` runtime managed by Claude Desktop handles
-  dependency installation automatically.
-- All 14 MCP tools are available immediately after installation.
-
-### How to install
-
-1. Build the bundle archive from the project root:
-
-   ```bash
-   cd mcpb && zip -r ../tyta-cli.mcpb manifest.json pyproject.toml server/ README.md
-   ```
-
-2. Open Claude Desktop and go to **Settings > Extensions**.
-3. Drag and drop `tyta-cli.mcpb` into the installation dialog (or use **Install from file**).
-4. Enter your **Toyota Account Email** and **Toyota Account Password** when prompted.
-5. Click **Install** — the server is ready to use.
-
-See `mcpb/README.md` for full details on the bundle structure and packaging.
-
 ---
 
 ## Acknowledgements
 
 tyta-cli is built on the shoulders of [pytoyoda](https://github.com/pytoyoda/pytoyoda) — the community Python library for Toyota Connected Services Europe. The API reverse-engineering, authentication flow, and request signing approach in this project are derived directly from pytoyoda's work. Many thanks to [@DurgNomis-drol](https://github.com/DurgNomis-drol) for starting the original project and to the pytoyoda contributors for maintaining it.
-
-This is an unofficial tool. Toyota can change their API at any point without warning.
 
 ## License
 
