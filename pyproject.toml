@@ -1,6 +1,6 @@
 [project]
 name = "tyta"
-version = "0.2.1"
+version = "1.0.0"
 description = "CLI tool for Toyota Connected Services (EU)"
 authors = [{ name = "Stepan Bolotnikov" }]
 license = { text = "MIT" }

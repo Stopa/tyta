@@ -7,15 +7,15 @@
   "long_description": "tyta exposes Toyota Connected Services (EU) as MCP tools inside Claude Desktop. Once your Toyota account credentials are entered, Claude can query live vehicle data and send remote commands on your behalf.\n\nSupported operations: authentication status, vehicle list, telemetry (fuel, odometer, 12V battery), GPS location, door lock status, vehicle health alerts, EV battery and charging status, climate control state, trip history, and four write-operation tools (lock, unlock, horn, find-vehicle).\n\nWrite operations require explicit confirmation (`confirm: true`) to prevent accidental execution.",
   "author": {
     "name": "Stepan Bolotnikov",
-    "url": "https://github.com/Stopa/tyta-cli"
+    "url": "https://github.com/Stopa/tyta"
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/Stopa/tyta-cli.git"
+    "url": "https://github.com/Stopa/tyta.git"
   },
-  "homepage": "https://github.com/Stopa/tyta-cli",
-  "documentation": "https://github.com/Stopa/tyta-cli#readme",
-  "support": "https://github.com/Stopa/tyta-cli/issues",
+  "homepage": "https://github.com/Stopa/tyta",
+  "documentation": "https://github.com/Stopa/tyta#readme",
+  "support": "https://github.com/Stopa/tyta/issues",
   "server": {
     "type": "python",
     "entry_point": "server/main.py",

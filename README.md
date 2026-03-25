@@ -1,7 +1,7 @@
-[![License](https://img.shields.io/github/license/Stopa/tyta-cli)](LICENSE)
+[![License](https://img.shields.io/github/license/Stopa/tyta)](LICENSE)
 [![PyPI version](https://img.shields.io/pypi/v/tyta?logo=pypi&logoColor=white&label=PyPI)](https://pypi.org/project/tyta/)
 [![Python](https://img.shields.io/pypi/pyversions/tyta?logo=python&logoColor=white&label=Python)](https://pypi.org/project/tyta/)
-[![CI](https://img.shields.io/github/actions/workflow/status/Stopa/tyta-cli/ci.yml?logo=github&label=CI)](https://github.com/Stopa/tyta-cli/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/github/actions/workflow/status/Stopa/tyta/ci.yml?logo=github&label=CI)](https://github.com/Stopa/tyta/actions/workflows/ci.yml)
 
 # tyta
 
@@ -11,10 +11,10 @@ directly from the terminal or from automation scripts.
 > **Note:** EU region only. Requires a Toyota Connected Services account.
 
 > **Disclaimer:** This is an unofficial, community-built tool with no affiliation with Toyota.
-> It is provided **as-is**, with no warranty of any kind. Toyota may change or discontinue their
-> API at any time without notice, which may break this tool. Use at your own risk. The author
-> accepts no liability for any damage, data loss, unintended vehicle commands, or service
-> disruption arising from use of this software.
+> It is provided **as-is**, with no warranty of any kind. AI was used heavily in the making of this tool.
+> Toyota may change or discontinue their API at any time without notice, which may break this tool.
+> Use at your own risk. The author accepts no liability for any damage, data loss, unintended vehicle
+> commands, or service disruption arising from use of this software.
 
 ## Install
 
@@ -317,6 +317,8 @@ tyta --show-completion fish
 
 ## MCP Server
 
+![Screenshot of Claude Desktop application showing user asking Claude to find their car and Claude responding with a map widget displaying the last parked location](./screenshots/tyta-claude-desktop.png)
+
 tyta includes an MCP (Model Context Protocol) server ([`tyta/mcp/`](tyta/mcp/)) that exposes
 Toyota Connected Services operations as structured tools for AI assistants such as Claude Desktop.
 This lets an AI assistant query vehicle data and send remote commands on your behalf.
@@ -324,7 +326,7 @@ This lets an AI assistant query vehicle data and send remote commands on your be
 ### Option 1 — Single-click install (MCPB bundle)
 
 The easiest way to get started. Download the latest `tyta.mcpb` bundle from the
-[releases page](https://github.com/Stopa/tyta-cli/releases/latest), open it in Claude Desktop,
+[releases page](https://github.com/Stopa/tyta/releases/latest), open it in Claude Desktop,
 and enter your Toyota credentials in the installation dialog. No CLI setup, no config file editing.
 
 See [`mcpb/`](mcpb/) for the bundle source and packaging details.

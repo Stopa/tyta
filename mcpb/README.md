@@ -26,7 +26,7 @@ mcpb/
 
 ## How to install
 
-Download `tyta.mcpb` from the [latest release](https://github.com/Stopa/tyta-cli/releases/latest),
+Download `tyta.mcpb` from the [latest release](https://github.com/Stopa/tyta/releases/latest),
 open it in Claude Desktop, and follow the installation dialog.
 
 Claude Desktop will prompt for your **Toyota Account Email** and **Toyota Account Password**.
