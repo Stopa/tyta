@@ -1,7 +1,7 @@
 # Phase 19: MCPB Venv Auto-Update — Implementation Plan
 
 ## Status
-not started
+in progress
 
 ## Overview
 The MCPB bootstrap (`mcpb/server/main.py`) creates a venv once and never updates it. When a
