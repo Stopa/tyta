@@ -346,7 +346,7 @@ For AI clients that don't support MCPB, or if you prefer to manage the installat
 **Step 1 — Install tyta-cli:**
 
 ```bash
-pipx install tyta-cli
+pipx install "tyta-cli[mcp]"
 ```
 
 **Step 2 — Configure your MCP client.**
