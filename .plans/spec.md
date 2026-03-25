@@ -182,7 +182,7 @@ Step 4a enables headless environments (CI, LLM agents) to remain authenticated p
 
 | Mechanism | Value |
 |---|---|
-| Default path | `~/.config/tyta-cli/auth.json` |
+| Default path | `~/.config/tyta/auth.json` |
 | Override env var | `TOYOTA_AUTH_FILE` |
 | Override CLI flag | `--auth-file` (global) |
 
@@ -208,7 +208,7 @@ Token file schema:
 
 | Mechanism | Value |
 |---|---|
-| Default path | `~/.config/tyta-cli/config.json` |
+| Default path | `~/.config/tyta/config.json` |
 | Override env var | `TOYOTA_CONFIG_FILE` |
 | Override CLI flag | `--config-file` (global) |
 
@@ -475,8 +475,8 @@ tyta/
 
 | Option | Env Var | Default | Description |
 |---|---|---|---|
-| `--auth-file` | `TOYOTA_AUTH_FILE` | `~/.config/tyta-cli/auth.json` | Path to token file |
-| `--config-file` | `TOYOTA_CONFIG_FILE` | `~/.config/tyta-cli/config.json` | Path to config file |
+| `--auth-file` | `TOYOTA_AUTH_FILE` | `~/.config/tyta/auth.json` | Path to token file |
+| `--config-file` | `TOYOTA_CONFIG_FILE` | `~/.config/tyta/config.json` | Path to config file |
 | `--debug` | — | off | Enable debug logs to stderr |
 
 ### Auth

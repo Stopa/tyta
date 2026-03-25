@@ -30,7 +30,7 @@ AUTHORIZE_URL = (
     "&code_challenge_method=plain"
 )
 
-DEFAULT_AUTH_PATH = Path.home() / ".config" / "tyta-cli" / "auth.json"
+DEFAULT_AUTH_PATH = Path.home() / ".config" / "tyta" / "auth.json"
 
 # ---------------------------------------------------------------------------
 # Custom exceptions

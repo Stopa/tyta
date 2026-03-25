@@ -16,7 +16,7 @@ ACCEPTED_DISTANCE_UNITS = {"km", "mi"}
 DEFAULT_DATE_FORMAT = "human"
 DEFAULT_DISTANCE_UNIT = "km"
 
-DEFAULT_CONFIG_PATH = Path.home() / ".config" / "tyta-cli" / "config.json"
+DEFAULT_CONFIG_PATH = Path.home() / ".config" / "tyta" / "config.json"
 
 
 def get_config_path(override: str | None = None) -> Path:

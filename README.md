@@ -54,8 +54,8 @@ These options are accepted by every command:
 | Option | Env Var | Default | Description |
 |---|---|---|---|
 | `--json` | — | off | Output raw JSON envelope instead of human-readable text |
-| `--auth-file PATH` | `TOYOTA_AUTH_FILE` | `~/.config/tyta-cli/auth.json` | Path to auth token file |
-| `--config-file PATH` | `TOYOTA_CONFIG_FILE` | `~/.config/tyta-cli/config.json` | Path to config file |
+| `--auth-file PATH` | `TOYOTA_AUTH_FILE` | `~/.config/tyta/auth.json` | Path to auth token file |
+| `--config-file PATH` | `TOYOTA_CONFIG_FILE` | `~/.config/tyta/config.json` | Path to config file |
 | `--debug` | — | off | Enable debug logs to stderr; show tracebacks on error |
 
 ## Environment Variables
@@ -181,7 +181,7 @@ vehicle execution is asynchronous.
 
 ## Configuration
 
-tyta reads a JSON config file (default: `~/.config/tyta-cli/config.json`) for persistent settings. Use `tyta config` to manage them:
+tyta reads a JSON config file (default: `~/.config/tyta/config.json`) for persistent settings. Use `tyta config` to manage them:
 
 ```bash
 tyta config show                        # Print all config keys and their current values

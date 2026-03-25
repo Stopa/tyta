@@ -53,7 +53,7 @@ class TestGetAuthPath:
     def test_returns_default_when_no_override(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.delenv("TOYOTA_AUTH_FILE", raising=False)
         path = get_auth_path()
-        assert path == Path.home() / ".config" / "tyta-cli" / "auth.json"
+        assert path == Path.home() / ".config" / "tyta" / "auth.json"
 
     def test_uses_env_var(self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
         monkeypatch.setenv("TOYOTA_AUTH_FILE", str(tmp_path / "custom_auth.json"))
