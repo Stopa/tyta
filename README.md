@@ -297,6 +297,86 @@ tyta --show-completion zsh
 tyta --show-completion fish
 ```
 
+## MCP Server
+
+tyta-cli includes an MCP (Model Context Protocol) server that exposes Toyota Connected Services
+operations as structured tools for AI assistants such as Claude Desktop. This lets an AI assistant
+query vehicle data and send remote commands on your behalf without you needing to run CLI commands
+manually.
+
+### Prerequisites
+
+You must be authenticated before the MCP server can make API calls:
+
+```bash
+tyta auth login
+```
+
+### Installation
+
+The MCP server ships in the same package — no extra install step is needed:
+
+```bash
+pipx install tyta-cli   # already done if you use the tyta CLI
+```
+
+### Claude Desktop configuration
+
+Add the following to your Claude Desktop config file:
+
+- **macOS:** `~/Library/Application Support/Claude/claude_desktop_config.json`
+- **Windows:** `%APPDATA%\Claude\claude_desktop_config.json`
+
+```json
+{
+  "mcpServers": {
+    "tyta": {
+      "command": "tyta-mcp"
+    }
+  }
+}
+```
+
+If you installed with `pipx`, you may need the full path:
+
+```json
+{
+  "mcpServers": {
+    "tyta": {
+      "command": "/Users/<you>/.local/bin/tyta-mcp"
+    }
+  }
+}
+```
+
+### Available tools
+
+| Tool | Description |
+|---|---|
+| `auth_status` | Check authentication status and token expiry |
+| `vehicles_list` | List all vehicles linked to the account |
+| `telemetry` | Fuel level, odometer, 12V battery |
+| `location` | GPS coordinates and last-seen timestamp |
+| `remote_status` | Door lock status and caution indicator count |
+| `health` | Warning lights and health alerts |
+| `electric_status` | EV battery level, charging status, and range |
+| `climate_status` | Climate on/off state, target temperature, defoggers |
+| `trips_list` | Trip history with optional date range filter |
+| `trips_show` | Full detail for a single trip by ID |
+| `remote_lock` | Lock vehicle doors *(write operation)* |
+| `remote_unlock` | Unlock vehicle doors *(write operation)* |
+| `remote_horn` | Sound the vehicle horn *(write operation)* |
+| `remote_find` | Flash lights and sound horn to locate the vehicle *(write operation)* |
+
+### Safety: write operations require explicit confirmation
+
+The four write-operation tools (`remote_lock`, `remote_unlock`, `remote_horn`, `remote_find`)
+will **not execute** unless the AI passes `confirm: true` as a parameter. This prevents an AI
+assistant from accidentally triggering physical vehicle commands. When asking Claude to lock your
+car, it will confirm with you before sending the command.
+
+---
+
 ## Acknowledgements
 
 tyta-cli is built on the shoulders of [pytoyoda](https://github.com/pytoyoda/pytoyoda) — the community Python library for Toyota Connected Services Europe. The API reverse-engineering, authentication flow, and request signing approach in this project are derived directly from pytoyoda's work. Many thanks to [@DurgNomis-drol](https://github.com/DurgNomis-drol) for starting the original project and to the pytoyoda contributors for maintaining it.
