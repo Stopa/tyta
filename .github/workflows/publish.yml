@@ -4,6 +4,7 @@ on:
     types: [published]
 
 permissions:
+  contents: read    # Required for actions/checkout
   id-token: write   # Required for OIDC Trusted Publishing
 
 jobs:
