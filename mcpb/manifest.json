@@ -17,7 +17,7 @@
   "documentation": "https://github.com/Stopa/tyta-cli#readme",
   "support": "https://github.com/Stopa/tyta-cli/issues",
   "server": {
-    "type": "uv",
+    "type": "python",
     "entry_point": "server/main.py",
     "mcp_config": {
       "command": "uv",
