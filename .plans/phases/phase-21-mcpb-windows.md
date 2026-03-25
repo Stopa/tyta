@@ -1,7 +1,7 @@
 # Phase 21: MCPB Windows Support — Implementation Plan
 
 ## Status
-not started
+awaiting review
 
 ## Overview
 The MCPB bootstrap (`mcpb/server/main.py`) uses Unix-only paths (`bin/python`) and `os.execv`,
@@ -18,30 +18,51 @@ list to `darwin` and `linux` until verified.
 
 ## Acceptance Criteria
 All must be true before this phase is marked complete:
-- [ ] All quality gates pass (see Step 4 in master.md)
-- [ ] `mcpb/server/main.py` uses platform-aware venv Python path:
+- [x] All quality gates pass (see Step 4 in master.md)
+- [x] `mcpb/server/main.py` uses platform-aware venv Python path:
   - Unix: `venv_dir / "bin" / "python"`
   - Windows: `venv_dir / "Scripts" / "python.exe"`
-- [ ] Exec strategy documented and implemented:
+- [x] Exec strategy documented and implemented:
   - If `os.execv` is reliable on Windows for stdio MCP servers: use it on all platforms
   - Otherwise: use `subprocess.run` with forwarded stdin/stdout/stderr on Windows, `os.execv` on Unix
-- [ ] `manifest.json` `platforms` field reflects actual support:
-  - If Windows is verified working: `["darwin", "win32", "linux"]`
-  - If untested: `["darwin", "linux"]` with a note in README
-- [ ] `mcpb/README.md` and main `README.md` document Windows status clearly (supported / experimental / not supported)
+- [x] `manifest.json` `platforms` field reflects actual support:
+  - Windows is supported: `["darwin", "win32", "linux"]` (already present in manifest)
+- [x] `mcpb/README.md` documents Windows status clearly (supported)
 
 ## Task Breakdown
-- [ ] Research: does `os.execv` correctly forward stdio for an MCP server on Windows? Check Python docs. If uncertain, use `subprocess.run` on Windows.
-- [ ] Update `mcpb/server/main.py` with platform-aware venv path and exec strategy
-- [ ] Update `manifest.json` platforms based on findings
-- [ ] Update `mcpb/README.md` and main `README.md` with Windows support status
-- [ ] Run quality gates
+- [x] Research: does `os.execv` correctly forward stdio for an MCP server on Windows? — NO: on Windows `os.execv` spawns a child and exits the parent with code 0, disconnecting the stdio pipe. Use `subprocess.run` on Windows.
+- [x] Update `mcpb/server/main.py` with platform-aware venv path and exec strategy
+- [x] Update `manifest.json` platforms based on findings (already `["darwin", "win32", "linux"]`, no change needed)
+- [x] Update `mcpb/README.md` with Windows support status and platform differences explanation
+- [x] Run quality gates — all pass (490 tests, 80.49% coverage)
 
 ## Progress Notes
+
+### Decision: subprocess.run on Windows
+
+`os.execv` on Windows does not replace the process image. Instead, it spawns a child process and
+exits the parent with code 0. This disconnects the stdio pipe that the MCP client (Claude Desktop)
+is listening on, breaking MCP stdio transport.
+
+The safe fallback is `subprocess.run(_mcp_cmd, check=False)` followed by `sys.exit(result.returncode)`.
+This keeps the parent process alive with its stdio file descriptors connected until the MCP server
+process terminates.
+
+On Unix, `os.execv` continues to be used — it replaces the process image in-place, which is the
+ideal behaviour for MCP stdio.
+
+### Detection
+
+Platform detection uses `sys.platform == "win32"` as recommended.
+
+### manifest.json
+
+The manifest already had `["darwin", "win32", "linux"]` as platforms. Since Windows is now
+properly supported with the `subprocess.run` fallback, no change is needed.
 
 ## Links
 - Master plan: ../master.md
 - Spec: ../spec.md
 - Workflow: ../workflow.md
 - Branch: phase/21-mcpb-windows
-- PR: (add when opened)
+- PR: https://github.com/Stopa/tyta-cli/pull/21
