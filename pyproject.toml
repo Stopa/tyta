@@ -12,8 +12,10 @@ dependencies = [
     "pyjwt>=2.8",
     "pydantic>=2.0",
     "loguru>=0.7",
-    "mcp (>=1.26.0,<2.0.0)",
 ]
+
+[project.optional-dependencies]
+mcp = ["mcp>=1.26.0,<2.0.0"]
 
 [project.scripts]
 tyta = "tyta.cli.main:app"
@@ -21,6 +23,9 @@ tyta-mcp = "tyta.mcp.server:main"
 
 [tool.poetry]
 packages = [{ include = "tyta" }]
+
+[tool.poetry.extras]
+mcp = ["mcp"]
 
 [tool.poetry.group.dev.dependencies]
 pytest = ">=8.0"
