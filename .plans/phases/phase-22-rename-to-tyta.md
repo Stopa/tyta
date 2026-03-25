@@ -58,4 +58,4 @@ All must be true before this phase is marked complete:
 - Spec: ../spec.md
 - Workflow: ../workflow.md
 - Branch: phase/22-rename-to-tyta
-- PR: (add when opened)
+- PR: https://github.com/Stopa/tyta-cli/pull/22
