@@ -1,0 +1,119 @@
+{
+  "manifest_version": "0.3",
+  "name": "tyta-cli",
+  "display_name": "tyta — Toyota Connected Services",
+  "version": "0.1.0",
+  "description": "Query and control your Toyota vehicle from Claude Desktop: telemetry, location, lock status, EV data, climate, trips, and remote commands.",
+  "long_description": "tyta exposes Toyota Connected Services (EU) as MCP tools inside Claude Desktop. Once your Toyota account credentials are entered, Claude can query live vehicle data and send remote commands on your behalf.\n\nSupported operations: authentication status, vehicle list, telemetry (fuel, odometer, 12V battery), GPS location, door lock status, vehicle health alerts, EV battery and charging status, climate control state, trip history, and four write-operation tools (lock, unlock, horn, find-vehicle).\n\nWrite operations require explicit confirmation (`confirm: true`) to prevent accidental execution.",
+  "author": {
+    "name": "Stepan Bolotnikov",
+    "url": "https://github.com/Stopa/tyta-cli"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Stopa/tyta-cli.git"
+  },
+  "homepage": "https://github.com/Stopa/tyta-cli",
+  "documentation": "https://github.com/Stopa/tyta-cli#readme",
+  "support": "https://github.com/Stopa/tyta-cli/issues",
+  "server": {
+    "type": "uv",
+    "entry_point": "server/main.py",
+    "mcp_config": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--with",
+        "tyta-cli",
+        "python",
+        "${__dirname}/server/main.py"
+      ],
+      "env": {
+        "TOYOTA_USERNAME": "${user_config.username}",
+        "TOYOTA_PASSWORD": "${user_config.password}"
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "auth_status",
+      "description": "Check authentication status and token expiry."
+    },
+    {
+      "name": "vehicles_list",
+      "description": "List all vehicles linked to the Toyota account."
+    },
+    {
+      "name": "telemetry",
+      "description": "Fetch telemetry: fuel level, odometer, 12V battery."
+    },
+    {
+      "name": "location",
+      "description": "Fetch GPS location: coordinates and timestamp."
+    },
+    {
+      "name": "remote_status",
+      "description": "Fetch remote/lock status: lock state and caution count."
+    },
+    {
+      "name": "health",
+      "description": "Fetch vehicle health: warning lights and health alerts."
+    },
+    {
+      "name": "electric_status",
+      "description": "Fetch EV status: battery level, charging status, range."
+    },
+    {
+      "name": "climate_status",
+      "description": "Fetch climate status: on/off, temperature, defoggers."
+    },
+    {
+      "name": "trips_list",
+      "description": "Fetch trip history with optional date range."
+    },
+    {
+      "name": "trips_show",
+      "description": "Fetch full detail for a single trip by ID."
+    },
+    {
+      "name": "remote_lock",
+      "description": "Lock vehicle doors. WRITE OPERATION — requires confirm=True."
+    },
+    {
+      "name": "remote_unlock",
+      "description": "Unlock vehicle doors. WRITE OPERATION — requires confirm=True."
+    },
+    {
+      "name": "remote_horn",
+      "description": "Sound the vehicle horn. WRITE OPERATION — requires confirm=True."
+    },
+    {
+      "name": "remote_find",
+      "description": "Flash lights and sound horn to locate the vehicle. WRITE OPERATION — requires confirm=True."
+    }
+  ],
+  "keywords": ["toyota", "vehicle", "connected-services", "iot", "automotive"],
+  "license": "MIT",
+  "privacy_policies": ["https://www.toyota-europe.com/privacy-policy"],
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": {
+      "python": ">=3.10"
+    }
+  },
+  "user_config": {
+    "username": {
+      "type": "string",
+      "title": "Toyota Account Email",
+      "description": "The email address you use to sign in to the Toyota app.",
+      "required": true
+    },
+    "password": {
+      "type": "string",
+      "title": "Toyota Account Password",
+      "description": "Your Toyota Connected Services account password.",
+      "required": true,
+      "sensitive": true
+    }
+  }
+}
