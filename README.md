@@ -1,9 +1,9 @@
 [![License](https://img.shields.io/github/license/Stopa/tyta-cli)](LICENSE)
-[![PyPI version](https://img.shields.io/pypi/v/tyta-cli?logo=pypi&logoColor=white&label=PyPI)](https://pypi.org/project/tyta-cli/)
-[![Python](https://img.shields.io/pypi/pyversions/tyta-cli?logo=python&logoColor=white&label=Python)](https://pypi.org/project/tyta-cli/)
+[![PyPI version](https://img.shields.io/pypi/v/tyta?logo=pypi&logoColor=white&label=PyPI)](https://pypi.org/project/tyta/)
+[![Python](https://img.shields.io/pypi/pyversions/tyta?logo=python&logoColor=white&label=Python)](https://pypi.org/project/tyta/)
 [![CI](https://img.shields.io/github/actions/workflow/status/Stopa/tyta-cli/ci.yml?logo=github&label=CI)](https://github.com/Stopa/tyta-cli/actions/workflows/ci.yml)
 
-# tyta-cli
+# tyta
 
 A command-line interface for Toyota Connected Services (EU). Communicate with your Toyota vehicle
 directly from the terminal or from automation scripts.
@@ -19,7 +19,7 @@ directly from the terminal or from automation scripts.
 ## Install
 
 ```bash
-pipx install tyta-cli
+pipx install tyta
 ```
 
 Or for development:
@@ -181,7 +181,7 @@ vehicle execution is asynchronous.
 
 ## Configuration
 
-tyta-cli reads a JSON config file (default: `~/.config/tyta-cli/config.json`) for persistent settings. Use `tyta config` to manage them:
+tyta reads a JSON config file (default: `~/.config/tyta-cli/config.json`) for persistent settings. Use `tyta config` to manage them:
 
 ```bash
 tyta config show                        # Print all config keys and their current values
@@ -283,7 +283,7 @@ Logs go to **stderr**; JSON output always goes to **stdout**.
 
 ## Shell Completions
 
-tyta-cli supports tab completion for commands, subcommands, and flags in bash, zsh, and fish.
+tyta supports tab completion for commands, subcommands, and flags in bash, zsh, and fish.
 
 ### Install completions
 
@@ -317,7 +317,7 @@ tyta --show-completion fish
 
 ## MCP Server
 
-tyta-cli includes an MCP (Model Context Protocol) server ([`tyta/mcp/`](tyta/mcp/)) that exposes
+tyta includes an MCP (Model Context Protocol) server ([`tyta/mcp/`](tyta/mcp/)) that exposes
 Toyota Connected Services operations as structured tools for AI assistants such as Claude Desktop.
 This lets an AI assistant query vehicle data and send remote commands on your behalf.
 
@@ -332,7 +332,7 @@ See [`mcpb/`](mcpb/) for the bundle source and packaging details.
 **What it does:**
 - Collects your Toyota email and password via Claude Desktop's installation UI and stores them
   securely — you never edit a JSON file.
-- Installs `tyta-cli` automatically on first launch — no Python or pip required.
+- Installs `tyta` automatically on first launch — no Python or pip required.
 - All 14 MCP tools are available immediately after installation.
 
 **Requirements:** Claude Desktop with MCPB support.
@@ -343,10 +343,10 @@ See [`mcpb/`](mcpb/) for the bundle source and packaging details.
 
 For AI clients that don't support MCPB, or if you prefer to manage the installation yourself.
 
-**Step 1 — Install tyta-cli:**
+**Step 1 — Install tyta:**
 
 ```bash
-pipx install "tyta-cli[mcp]"
+pipx install "tyta[mcp]"
 ```
 
 **Step 2 — Configure your MCP client.**
@@ -410,7 +410,7 @@ car, it will confirm with you before sending the command.
 
 ## Acknowledgements
 
-tyta-cli is built on the shoulders of [pytoyoda](https://github.com/pytoyoda/pytoyoda) — the community Python library for Toyota Connected Services Europe. The API reverse-engineering, authentication flow, and request signing approach in this project are derived directly from pytoyoda's work. Many thanks to [@DurgNomis-drol](https://github.com/DurgNomis-drol) for starting the original project and to the pytoyoda contributors for maintaining it.
+tyta is built on the shoulders of [pytoyoda](https://github.com/pytoyoda/pytoyoda) — the community Python library for Toyota Connected Services Europe. The API reverse-engineering, authentication flow, and request signing approach in this project are derived directly from pytoyoda's work. Many thanks to [@DurgNomis-drol](https://github.com/DurgNomis-drol) for starting the original project and to the pytoyoda contributors for maintaining it.
 
 ## License
 

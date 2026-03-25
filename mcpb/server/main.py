@@ -27,7 +27,7 @@ if not venv_python.exists() or installed_version != expected_version:
         logger.info("tyta-mcp: first run, creating virtualenv...")
         subprocess.check_call([sys.executable, "-m", "venv", str(venv_dir)])
     logger.info(
-        "tyta-mcp: installing tyta-cli=={} (was: {})...",
+        "tyta-mcp: installing tyta=={} (was: {})...",
         expected_version,
         installed_version or "none",
     )
@@ -38,7 +38,7 @@ if not venv_python.exists() or installed_version != expected_version:
             "pip",
             "install",
             "--quiet",
-            f"tyta-cli=={expected_version}",
+            f"tyta=={expected_version}",
         ]
     )
     version_file.write_text(expected_version)

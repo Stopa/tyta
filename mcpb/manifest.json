@@ -1,6 +1,6 @@
 {
   "manifest_version": "0.3",
-  "name": "tyta-cli",
+  "name": "tyta",
   "display_name": "tyta — Toyota Connected Services",
   "version": "0.2.0",
   "description": "Query and control your Toyota vehicle from Claude Desktop: telemetry, location, lock status, EV data, climate, trips, and remote commands.",

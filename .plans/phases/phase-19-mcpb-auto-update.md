@@ -6,7 +6,7 @@ awaiting review
 ## Overview
 The MCPB bootstrap (`mcpb/server/main.py`) creates a venv once and never updates it. When a
 new release is published, users with the bundle already installed keep running the old version
-of `tyta-cli` indefinitely.
+of `tyta` indefinitely.
 
 Fix: read the expected version from `manifest.json` (which the release workflow keeps in sync
 with the package version via `jq`), store the installed version in a `.tyta-version` sentinel
@@ -18,7 +18,7 @@ file inside the venv directory, and reinstall when they differ.
 ## Acceptance Criteria
 All must be true before this phase is marked complete:
 - [x] All quality gates pass (see Step 4 in master.md)
-- [x] On first launch, venv is created and `tyta-cli==<manifest_version>` is installed; `.tyta-version` is written
+- [x] On first launch, venv is created and `tyta==<manifest_version>` is installed; `.tyta-version` is written
 - [x] On subsequent launches where version matches, venv is reused with no pip call
 - [x] When `manifest.json` version is bumped (simulated in tests), bootstrap reinstalls and updates `.tyta-version`
 - [x] `mcpb/README.md` documents the auto-update behaviour
@@ -31,7 +31,7 @@ All must be true before this phase is marked complete:
   - `installed_version = version_file.read_text().strip() if version_file.exists() else None`
   - If `not venv_python.exists() or installed_version != expected_version`:
     - Create venv if it doesn't exist
-    - `pip install --quiet tyta-cli==<expected_version>`
+    - `pip install --quiet tyta==<expected_version>`
     - Write `expected_version` to `version_file`
   - Then `os.execv` as before
 - [x] Update `mcpb/README.md` to document auto-update behaviour
