@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+import os
 from datetime import date
 from typing import Any
 
 from loguru import logger
 
-from tyta.core.auth import get_auth_path, get_valid_token
+from tyta.core.auth import NotAuthenticatedError, get_auth_path, get_valid_token, login
 from tyta.core.auth import status as auth_status_core
 from tyta.core.client import ToyotaClient
 from tyta.core.remote import (
@@ -19,6 +20,11 @@ from tyta.core.remote import (
 )
 from tyta.core.vehicles import resolve_vin
 
+_NOT_AUTH_MSG = (
+    "Not authenticated. Set TOYOTA_USERNAME and TOYOTA_PASSWORD env vars"
+    " or run `tyta auth login` first."
+)
+
 # ---------------------------------------------------------------------------
 # Internal helpers
 # ---------------------------------------------------------------------------
@@ -27,16 +33,28 @@ from tyta.core.vehicles import resolve_vin
 async def _get_client() -> ToyotaClient:
     """Load a valid token and construct a ToyotaClient.
 
+    If no stored token is found, attempts to auto-authenticate using
+    TOYOTA_USERNAME and TOYOTA_PASSWORD environment variables.
+
     Returns:
         Authenticated ToyotaClient ready for API calls.
 
     Raises:
-        NotAuthenticatedError: If no token file found.
+        RuntimeError: If no token file and no env var credentials are available.
         TokenExpiredError: If tokens are expired and cannot be refreshed.
 
     """
     auth_path = get_auth_path()
-    token = await get_valid_token(auth_path)
+    try:
+        token = await get_valid_token(auth_path)
+    except NotAuthenticatedError:
+        env_username = os.environ.get("TOYOTA_USERNAME")
+        env_password = os.environ.get("TOYOTA_PASSWORD")
+        if env_username and env_password:
+            logger.info("No stored token found; auto-authenticating via env vars.")
+            token = await login(env_username, env_password, auth_path)
+        else:
+            raise RuntimeError(_NOT_AUTH_MSG) from None
     return ToyotaClient(access_token=token["access_token"], uuid=token["uuid"])
 
 

@@ -31,7 +31,9 @@ mcp = FastMCP(
     name="tyta",
     instructions=(
         "tyta-mcp exposes Toyota Connected Services operations as MCP tools. "
-        "Users must run `tyta auth login` before the server can make API calls. "
+        "Authentication is resolved automatically: if TOYOTA_USERNAME and TOYOTA_PASSWORD "
+        "environment variables are set, the server will authenticate on the first tool call. "
+        "Alternatively, run `tyta auth login` beforehand to store a token. "
         "Write operations (remote_lock, remote_unlock, remote_horn, remote_find) "
         "require confirm=True to prevent accidental execution."
     ),
