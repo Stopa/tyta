@@ -1,4 +1,4 @@
-"""tyta climate subcommands: status, settings, set, on, off."""
+"""tyta climate subcommands: status, settings, on, off."""
 
 from __future__ import annotations
 
@@ -183,89 +183,6 @@ async def _climate_settings(vin_flag: str | None) -> None:
         env.ok({"vin": vin, "climate_settings": data}, warnings=warnings),
         command="climate settings",
     )
-
-
-@app.command("set")
-def climate_set(
-    temperature: Annotated[
-        float | None,
-        typer.Option("--temperature", help="Target temperature (float)."),
-    ] = None,
-    unit: Annotated[
-        str | None,
-        typer.Option("--unit", help="Temperature unit: C or F."),
-    ] = None,
-    on: Annotated[
-        bool,
-        typer.Option("--on/", help="Turn climate settings on.", is_flag=True),
-    ] = False,
-    off: Annotated[
-        bool,
-        typer.Option("--off/", help="Turn climate settings off.", is_flag=True),
-    ] = False,
-    vin: Annotated[
-        str | None,
-        typer.Option("--vin", help="VIN of the vehicle to query.", show_default=False),
-    ] = None,
-) -> None:
-    """Update climate settings (read-modify-write).
-
-    At least one of --temperature, --unit, --on, or --off must be provided.
-    --on and --off are mutually exclusive.
-    """
-    if on and off:
-        typer.echo(
-            "Error: --on and --off are mutually exclusive. Provide at most one.",
-            err=True,
-        )
-        raise typer.Exit(code=2)
-
-    settings_on: bool | None = None
-    if on:
-        settings_on = True
-    elif off:
-        settings_on = False
-
-    asyncio.run(_climate_set(vin, temperature, unit, settings_on))
-
-
-async def _climate_set(
-    vin_flag: str | None,
-    temperature: float | None,
-    unit: str | None,
-    settings_on: bool | None,
-) -> None:
-    state = _get_state()
-    debug = state.get("debug", False)
-    result = await _build_client_and_vin(vin_flag, state)
-    if result is None:
-        return
-    client, vin, warnings = result
-
-    try:
-        data = await core_climate.update_climate_settings(
-            client,
-            vin,
-            temperature=temperature,
-            unit=unit,
-            settings_on=settings_on,
-        )
-    except ToyotaApiError as exc:
-        if debug:
-            import traceback
-
-            traceback.print_exc(file=sys.stderr)
-        _emit_and_exit(env.error("api_error", f"Toyota API error: {exc.message}"), exit_code=1)
-        return
-    except Exception as exc:
-        if debug:
-            import traceback
-
-            traceback.print_exc(file=sys.stderr)
-        _emit_and_exit(env.error("unknown_error", str(exc)), exit_code=1)
-        return
-
-    _emit_and_exit(env.ok({"vin": vin, **data}, warnings=warnings), command="climate set")
 
 
 @app.command("on")

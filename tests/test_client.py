@@ -281,13 +281,13 @@ async def test_post_no_body() -> None:
 @respx.mock
 async def test_put_success() -> None:
     payload = {"status": 0}
-    respx.put(f"{API_BASE_URL}/v1/global/remote/climate-settings").mock(
+    respx.put(f"{API_BASE_URL}/v1/vehicle/climate-settings").mock(
         return_value=Response(200, json=payload)
     )
 
     client = make_client()
     result = await client.put(
-        "/v1/global/remote/climate-settings",
+        "/v1/vehicle/climate-settings",
         vin=SAMPLE_VIN,
         body={"temperature": 22.0},
     )
@@ -296,13 +296,13 @@ async def test_put_success() -> None:
 
 @respx.mock
 async def test_put_sends_json_body() -> None:
-    route = respx.put(f"{API_BASE_URL}/v1/global/remote/climate-settings").mock(
+    route = respx.put(f"{API_BASE_URL}/v1/vehicle/climate-settings").mock(
         return_value=Response(200, json={})
     )
 
     client = make_client()
     await client.put(
-        "/v1/global/remote/climate-settings",
+        "/v1/vehicle/climate-settings",
         body={"temperature": 21.5, "unit": "C"},
     )
 
@@ -313,13 +313,13 @@ async def test_put_sends_json_body() -> None:
 
 @respx.mock
 async def test_put_raises_toyota_api_error_on_non_2xx() -> None:
-    respx.put(f"{API_BASE_URL}/v1/global/remote/climate-settings").mock(
+    respx.put(f"{API_BASE_URL}/v1/vehicle/climate-settings").mock(
         return_value=Response(403, text="Forbidden")
     )
 
     client = make_client()
     with pytest.raises(ToyotaApiError) as exc_info:
-        await client.put("/v1/global/remote/climate-settings")
+        await client.put("/v1/vehicle/climate-settings")
 
     assert exc_info.value.status_code == 403
     assert "Forbidden" in exc_info.value.message

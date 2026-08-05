@@ -186,7 +186,7 @@ class TestRemoteStatusTool:
             return_value=Response(200, json={"payload": [{"vin": SAMPLE_VIN}]})
         )
         status_payload = {"doorLockStatus": "locked", "cautionOverallCount": 0}
-        respx.get(f"{API_BASE_URL}/v1/global/remote/status").mock(
+        respx.get(f"{API_BASE_URL}/v1/vehicle/status").mock(
             return_value=Response(200, json={"payload": status_payload})
         )
 
@@ -261,7 +261,7 @@ class TestClimateStatusTool:
             return_value=Response(200, json={"payload": [{"vin": SAMPLE_VIN}]})
         )
         climate_payload = {"climateStatus": "on", "temperature": 22.0}
-        respx.get(f"{API_BASE_URL}/v1/global/remote/climate-status").mock(
+        respx.get(f"{API_BASE_URL}/v1/vehicle/climate-status").mock(
             return_value=Response(200, json={"payload": climate_payload})
         )
 

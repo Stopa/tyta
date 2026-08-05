@@ -143,14 +143,9 @@ tyta electric set-charging-time \
 ```bash
 tyta climate status [--vin VIN]
 tyta climate settings [--vin VIN]
-tyta climate set [--temperature FLOAT] [--unit C|F] [--on | --off] [--vin VIN]
 tyta climate on [--vin VIN]
 tyta climate off [--vin VIN]
 ```
-
-`tyta climate set` performs a read-modify-write: it fetches current settings, applies your
-changes, and POSTs them back. All flags are optional; omitting `--on`/`--off` leaves the on/off
-state unchanged.
 
 ### Trips
 
@@ -393,7 +388,7 @@ use the cached token.
 | `remote_status` | Door lock status and caution indicator count |
 | `health` | Warning lights and health alerts |
 | `electric_status` | EV battery level, charging status, and range |
-| `climate_status` | Climate on/off state, target temperature, defoggers |
+| `climate_status` | Climate running state, target temperature, heating/seat options |
 | `trips_list` | Trip history with optional date range filter |
 | `trips_show` | Full detail for a single trip by ID |
 | `remote_lock` | Lock vehicle doors *(write operation)* |

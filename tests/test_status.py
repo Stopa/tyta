@@ -98,7 +98,7 @@ def _mock_status_endpoints():
     respx.get(f"{API_BASE_URL}/v1/location").mock(
         return_value=httpx.Response(200, json=SAMPLE_LOCATION)
     )
-    respx.get(f"{API_BASE_URL}/v1/global/remote/status").mock(
+    respx.get(f"{API_BASE_URL}/v1/vehicle/status").mock(
         return_value=httpx.Response(200, json=SAMPLE_REMOTE_STATUS)
     )
     respx.get(f"{API_BASE_URL}/v1/vehiclehealth/status").mock(
@@ -120,7 +120,7 @@ async def test_get_status_returns_all_sections(client):
         respx.get(f"{API_BASE_URL}/v1/location").mock(
             return_value=httpx.Response(200, json=SAMPLE_LOCATION)
         )
-        respx.get(f"{API_BASE_URL}/v1/global/remote/status").mock(
+        respx.get(f"{API_BASE_URL}/v1/vehicle/status").mock(
             return_value=httpx.Response(200, json=SAMPLE_REMOTE_STATUS)
         )
         respx.get(f"{API_BASE_URL}/v1/vehiclehealth/status").mock(
@@ -143,7 +143,7 @@ async def test_get_status_telemetry_payload(client):
         respx.get(f"{API_BASE_URL}/v1/location").mock(
             return_value=httpx.Response(200, json=SAMPLE_LOCATION)
         )
-        respx.get(f"{API_BASE_URL}/v1/global/remote/status").mock(
+        respx.get(f"{API_BASE_URL}/v1/vehicle/status").mock(
             return_value=httpx.Response(200, json=SAMPLE_REMOTE_STATUS)
         )
         respx.get(f"{API_BASE_URL}/v1/vehiclehealth/status").mock(
@@ -165,7 +165,7 @@ async def test_get_status_none_payload(client):
         respx.get(f"{API_BASE_URL}/v1/location").mock(
             return_value=httpx.Response(200, json=no_payload)
         )
-        respx.get(f"{API_BASE_URL}/v1/global/remote/status").mock(
+        respx.get(f"{API_BASE_URL}/v1/vehicle/status").mock(
             return_value=httpx.Response(200, json=no_payload)
         )
         respx.get(f"{API_BASE_URL}/v1/vehiclehealth/status").mock(
@@ -357,7 +357,7 @@ def test_cli_status_api_error_on_status_fetch(valid_token_file):
         respx.get(f"{API_BASE_URL}/v1/location").mock(
             return_value=httpx.Response(200, json=SAMPLE_LOCATION)
         )
-        respx.get(f"{API_BASE_URL}/v1/global/remote/status").mock(
+        respx.get(f"{API_BASE_URL}/v1/vehicle/status").mock(
             return_value=httpx.Response(200, json=SAMPLE_REMOTE_STATUS)
         )
         respx.get(f"{API_BASE_URL}/v1/vehiclehealth/status").mock(

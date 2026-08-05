@@ -145,7 +145,7 @@ async def test_get_location_no_payload(client):
 async def test_get_remote_status_returns_payload(client):
     """get_remote_status returns the payload sub-dict."""
     with respx.mock:
-        respx.get(f"{API_BASE_URL}/v1/global/remote/status").mock(
+        respx.get(f"{API_BASE_URL}/v1/vehicle/status").mock(
             return_value=httpx.Response(200, json=SAMPLE_REMOTE_STATUS)
         )
         result = await get_remote_status(client, "VIN1234567890")
@@ -156,7 +156,7 @@ async def test_get_remote_status_returns_payload(client):
 async def test_get_remote_status_no_payload(client):
     """get_remote_status returns None when response has no payload."""
     with respx.mock:
-        respx.get(f"{API_BASE_URL}/v1/global/remote/status").mock(
+        respx.get(f"{API_BASE_URL}/v1/vehicle/status").mock(
             return_value=httpx.Response(200, json={"status": "OK"})
         )
         result = await get_remote_status(client, "VIN1234567890")
@@ -954,7 +954,7 @@ def test_cli_remote_no_subcommand_shows_status(valid_token_file):
     runner = CliRunner()
     with respx.mock:
         _mock_vehicle_list()
-        respx.get(f"{API_BASE_URL}/v1/global/remote/status").mock(
+        respx.get(f"{API_BASE_URL}/v1/vehicle/status").mock(
             return_value=httpx.Response(200, json=SAMPLE_REMOTE_STATUS)
         )
         result = runner.invoke(
@@ -1037,7 +1037,7 @@ def test_cli_remote_no_subcommand_auto_select_warning(valid_token_file):
     runner = CliRunner()
     with respx.mock:
         _mock_vehicle_list()
-        respx.get(f"{API_BASE_URL}/v1/global/remote/status").mock(
+        respx.get(f"{API_BASE_URL}/v1/vehicle/status").mock(
             return_value=httpx.Response(200, json=SAMPLE_REMOTE_STATUS)
         )
         result = runner.invoke(
@@ -1061,7 +1061,7 @@ def test_cli_remote_no_subcommand_api_error(valid_token_file):
     runner = CliRunner()
     with respx.mock:
         _mock_vehicle_list()
-        respx.get(f"{API_BASE_URL}/v1/global/remote/status").mock(
+        respx.get(f"{API_BASE_URL}/v1/vehicle/status").mock(
             return_value=httpx.Response(503, text="Service Unavailable")
         )
         result = runner.invoke(
@@ -1126,7 +1126,7 @@ def test_cli_status_still_works(valid_token_file):
         respx.get(f"{API_BASE_URL}/v1/location").mock(
             return_value=httpx.Response(200, json=SAMPLE_LOCATION)
         )
-        respx.get(f"{API_BASE_URL}/v1/global/remote/status").mock(
+        respx.get(f"{API_BASE_URL}/v1/vehicle/status").mock(
             return_value=httpx.Response(200, json=SAMPLE_REMOTE_STATUS)
         )
         respx.get(f"{API_BASE_URL}/v1/vehiclehealth/status").mock(

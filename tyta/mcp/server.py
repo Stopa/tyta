@@ -119,9 +119,9 @@ async def electric_status(vin: str | None = None) -> dict[str, Any] | None:
     return await tool_electric_status(vin=vin)
 
 
-@mcp.tool(description="Fetch climate status: on/off, temperature, defoggers.")
+@mcp.tool(description="Fetch climate status: running state, temperature, heating/seat options.")
 async def climate_status(vin: str | None = None) -> dict[str, Any] | None:
-    """Climate control on/off state, target temperature, and defogger status.
+    """Climate control running state, target temperature, and heating/seat options.
 
     Args:
         vin: Vehicle VIN. Resolved via 4-step order if omitted.

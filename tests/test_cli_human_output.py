@@ -96,22 +96,21 @@ SAMPLE_HEALTH = {
 SAMPLE_CLIMATE_STATUS = {
     "status": "OK",
     "payload": {
-        "type": "C_ON",
-        "temperature": 22,
-        "temperatureUnit": "C",
-        "blowerStatus": "LOW",
-        "defrost": False,
-        "lastUpdated": "2026-03-24T10:00:00Z",
+        "status": "running",
+        "currentTemperature": {"value": 22.0, "unit": "C"},
+        "targetTemperature": {"value": 20.0, "unit": "C"},
+        "startedAt": "2026-03-24T10:00:00Z",
+        "duration": 10,
+        "heatingOptions": {"frontDefroster": "off", "rearDefogger": "off"},
     },
 }
 
 SAMPLE_CLIMATE_SETTINGS = {
     "status": "OK",
     "payload": {
-        "settingEnabled": True,
-        "temperature": 20.0,
-        "temperatureUnit": "C",
-        "acForElectricVehicle": True,
+        "duration": 10,
+        "temperature": {"value": 20.0, "unit": "C"},
+        "heatingOptions": {"frontDefroster": "off", "rearDefogger": "off"},
     },
 }
 
@@ -224,7 +223,7 @@ class TestStatusHumanOutput:
             respx.get(f"{API_BASE_URL}/v1/location").mock(
                 return_value=httpx.Response(200, json=SAMPLE_LOCATION)
             )
-            respx.get(f"{API_BASE_URL}/v1/global/remote/status").mock(
+            respx.get(f"{API_BASE_URL}/v1/vehicle/status").mock(
                 return_value=httpx.Response(200, json=SAMPLE_REMOTE_STATUS)
             )
             respx.get(f"{API_BASE_URL}/v1/vehiclehealth/status").mock(
@@ -317,7 +316,7 @@ class TestClimateHumanOutput:
     def test_climate_status_human_output(self, valid_token_file: Path) -> None:
         with respx.mock:
             self._mock_vehicles()
-            respx.get(f"{API_BASE_URL}/v1/global/remote/climate-status").mock(
+            respx.get(f"{API_BASE_URL}/v1/vehicle/climate-status").mock(
                 return_value=httpx.Response(200, json=SAMPLE_CLIMATE_STATUS)
             )
             result = runner.invoke(
@@ -338,7 +337,7 @@ class TestClimateHumanOutput:
     def test_climate_settings_human_output(self, valid_token_file: Path) -> None:
         with respx.mock:
             self._mock_vehicles()
-            respx.get(f"{API_BASE_URL}/v1/global/remote/climate-settings").mock(
+            respx.get(f"{API_BASE_URL}/v1/vehicle/climate-settings").mock(
                 return_value=httpx.Response(200, json=SAMPLE_CLIMATE_SETTINGS)
             )
             result = runner.invoke(

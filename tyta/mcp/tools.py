@@ -210,7 +210,7 @@ async def tool_electric_status(vin: str | None = None) -> dict[str, Any] | None:
 
 
 async def tool_climate_status(vin: str | None = None) -> dict[str, Any] | None:
-    """Fetch climate status: on/off, temperature, defoggers.
+    """Fetch climate status: running state, temperature, heating/seat options.
 
     Args:
         vin: Vehicle VIN (optional — resolved via 4-step order if omitted).

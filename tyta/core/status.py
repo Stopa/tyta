@@ -12,7 +12,7 @@ from tyta.core.client import ToyotaClient
 
 VEHICLE_LOCATION_ENDPOINT = "/v1/location"
 VEHICLE_HEALTH_STATUS_ENDPOINT = "/v1/vehiclehealth/status"
-VEHICLE_GLOBAL_REMOTE_STATUS_ENDPOINT = "/v1/global/remote/status"
+VEHICLE_GLOBAL_REMOTE_STATUS_ENDPOINT = "/v1/vehicle/status"
 VEHICLE_TELEMETRY_ENDPOINT = "/v3/telemetry"
 
 

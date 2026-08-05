@@ -277,17 +277,13 @@ class TestHumanModeClimateEnhanced:
             {
                 "vin": "VIN123",
                 "climate_status": {
-                    "status": True,
-                    "type": "AC",
-                    "currentTemperature": {
-                        "value": 22.0,
-                        "unit": "C",
-                        "timestamp": "2026-03-23T10:00:00Z",
-                    },
+                    "status": "running",
+                    "currentTemperature": {"value": 22.0, "unit": "C"},
                     "targetTemperature": {"value": 20.0, "unit": "C"},
                     "startedAt": "2026-03-23T09:55:00Z",
                     "duration": 10,
-                    "options": {"frontDefogger": False, "rearDefogger": True},
+                    "heatingOptions": {"frontDefroster": "off", "rearDefogger": "on"},
+                    "seatOptions": None,
                 },
             }
         )
@@ -301,13 +297,13 @@ class TestHumanModeClimateEnhanced:
             {
                 "vin": "VIN123",
                 "climate_status": {
-                    "status": True,
-                    "type": "AC",
+                    "status": "running",
                     "currentTemperature": None,
                     "targetTemperature": {"value": 20.0, "unit": "C"},
                     "startedAt": None,
                     "duration": None,
-                    "options": None,
+                    "heatingOptions": None,
+                    "seatOptions": None,
                 },
             }
         )
@@ -321,13 +317,13 @@ class TestHumanModeClimateEnhanced:
             {
                 "vin": "VIN123",
                 "climate_status": {
-                    "status": True,
-                    "type": "AC",
+                    "status": "running",
                     "currentTemperature": None,
                     "targetTemperature": None,
                     "startedAt": "2026-03-23T09:55:00Z",
                     "duration": 15,
-                    "options": None,
+                    "heatingOptions": None,
+                    "seatOptions": None,
                 },
             }
         )
@@ -341,13 +337,13 @@ class TestHumanModeClimateEnhanced:
             {
                 "vin": "VIN123",
                 "climate_status": {
-                    "status": True,
-                    "type": "AC",
+                    "status": "running",
                     "currentTemperature": None,
                     "targetTemperature": None,
                     "startedAt": None,
                     "duration": 15,
-                    "options": None,
+                    "heatingOptions": None,
+                    "seatOptions": None,
                 },
             }
         )
@@ -355,79 +351,64 @@ class TestHumanModeClimateEnhanced:
         assert "15" in stdout
         assert "Duration" in stdout
 
-    def test_climate_status_shows_defoggers(self):
-        """Climate status renders front and rear defogger state."""
+    def test_climate_status_shows_heating_options(self):
+        """Climate status renders front defroster and rear defogger state."""
         envelope = env.ok(
             {
                 "vin": "VIN123",
                 "climate_status": {
-                    "status": True,
-                    "type": "AC",
+                    "status": "running",
                     "currentTemperature": None,
                     "targetTemperature": None,
                     "startedAt": None,
                     "duration": None,
-                    "options": {"frontDefogger": False, "rearDefogger": True},
+                    "heatingOptions": {"frontDefroster": "off", "rearDefogger": "on"},
+                    "seatOptions": None,
                 },
             }
         )
         stdout, _ = _capture_render_output(envelope, "climate status")
-        assert "Front Defogger" in stdout
+        assert "Front Defroster" in stdout
         assert "Rear Defogger" in stdout
-        assert "On" in stdout
+        assert "on" in stdout
 
-    def test_climate_settings_shows_ac_operations(self):
-        """Climate settings renders AC operations panels."""
+    def test_climate_settings_shows_heating_and_seat_options(self):
+        """Climate settings renders heating and seat option panels."""
         envelope = env.ok(
             {
                 "vin": "VIN123",
                 "climate_settings": {
-                    "settingsOn": True,
-                    "temperature": 20.0,
-                    "temperatureUnit": "C",
-                    "minTemp": 16.0,
-                    "maxTemp": 32.0,
-                    "acOperations": [
-                        {
-                            "categoryName": "defrost",
-                            "categoryDisplayName": "Defrost",
-                            "available": True,
-                            "acParameters": [
-                                {
-                                    "name": "frontDefrost",
-                                    "displayName": "Front Defrost",
-                                    "enabled": True,
-                                    "available": True,
-                                },
-                                {
-                                    "name": "rearDefrost",
-                                    "displayName": "Rear Defrost",
-                                    "enabled": False,
-                                    "available": True,
-                                },
-                            ],
-                        }
-                    ],
+                    "duration": 10,
+                    "temperature": {"value": 20.0, "unit": "C"},
+                    "heatingOptions": {
+                        "frontDefroster": "on",
+                        "rearDefogger": "off",
+                        "steeringHeater": "off",
+                    },
+                    "seatOptions": {
+                        "driverSeat": "high",
+                        "passengerSeat": "off",
+                        "rearDriverSeat": "off",
+                        "rearPassengerSeat": "off",
+                    },
                 },
             }
         )
         stdout, _ = _capture_render_output(envelope, "climate settings")
-        assert "Defrost" in stdout
-        assert "Front Defrost" in stdout
-        assert "Rear Defrost" in stdout
+        assert "Front Defroster" in stdout
+        assert "Driver Seat" in stdout
+        assert "high" in stdout
 
-    def test_climate_settings_no_ac_operations(self):
-        """Climate settings renders without AC operations when list is empty."""
+    def test_climate_settings_no_options(self):
+        """Climate settings renders without heating/seat options when absent."""
         envelope = env.ok(
             {
                 "vin": "VIN123",
                 "climate_settings": {
-                    "settingsOn": True,
-                    "temperature": 20.0,
-                    "temperatureUnit": "C",
-                    "minTemp": 16.0,
-                    "maxTemp": 32.0,
-                    "acOperations": [],
+                    "duration": None,
+                    "temperature": None,
+                    "heatingOptions": None,
+                    "seatOptions": None,
                 },
             }
         )

@@ -39,6 +39,7 @@ This table is the single source of truth for phase progress. Agents must update 
 | 20 | MCP Optional Extras | complete | 18 | phases/phase-20-mcp-optional-extras.md | phase/20-mcp-optional-extras |
 | 21 | MCPB Windows Support | complete | 19 | phases/phase-21-mcpb-windows.md | phase/21-mcpb-windows |
 | 22 | Rename Package to `tyta` | complete | — | phases/phase-22-rename-to-tyta.md | phase/22-rename-to-tyta |
+| 23 | Toyota API Migration (v2.0.0) | complete | — | phases/phase-23-toyota-api-migration.md | fix/toyota-api-migration |
 
 **Status values:** `not started` | `in progress` | `awaiting review` | `complete` | `blocked`
 

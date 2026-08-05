@@ -513,58 +513,48 @@ _RENDERERS["electric reserve-charge"] = _render_electric_schedule
 _RENDERERS["electric set-charging-time"] = _render_electric_schedule
 
 
+def _render_temperature(t: dict | None) -> str:
+    if not t or not isinstance(t, dict) or t.get("value") is None:
+        return _EM_DASH
+    return f"{t['value']} \u00b0{t.get('unit', '')}"
+
+
+def _render_heating_options(t: Table, ho: dict | None) -> None:
+    ho = ho if isinstance(ho, dict) else {}
+    t.add_row("Front Defroster", _val(ho.get("frontDefroster")))
+    t.add_row("Rear Defogger", _val(ho.get("rearDefogger")))
+    t.add_row("Steering Heater", _val(ho.get("steeringHeater")))
+
+
+def _render_seat_options(t: Table, so: dict | None) -> None:
+    so = so if isinstance(so, dict) else {}
+    t.add_row("Driver Seat", _val(so.get("driverSeat")))
+    t.add_row("Passenger Seat", _val(so.get("passengerSeat")))
+    t.add_row("Rear Driver Seat", _val(so.get("rearDriverSeat")))
+    t.add_row("Rear Passenger Seat", _val(so.get("rearPassengerSeat")))
+
+
 def _render_climate_status(data: dict, cfg: dict) -> None:
     date_fmt = _get_date_format(cfg)
     cs = data.get("climate_status") or {}
-    status_code = cs.get("status")
-    running_str = "Yes" if status_code else ("No" if status_code is not None else _EM_DASH)
     t = Table(show_header=False, box=None, padding=(0, 1))
     t.add_column("Key", style="bold")
     t.add_column("Value")
-    t.add_row("Running", running_str)
-    t.add_row("Type", _val(cs.get("type")))
+    t.add_row("Status", _val(cs.get("status")))
+    t.add_row("Current Temp", _render_temperature(cs.get("currentTemperature")))
+    t.add_row("Target Temp", _render_temperature(cs.get("targetTemperature")))
 
-    # Current temperature
-    curr_temp = cs.get("currentTemperature")
-    if curr_temp and isinstance(curr_temp, dict):
-        curr_val = curr_temp.get("value")
-        curr_unit = curr_temp.get("unit", "")
-        curr_ts = curr_temp.get("timestamp")
-        temp_str = f"{curr_val} \u00b0{curr_unit}" if curr_val is not None else _EM_DASH
-        if curr_ts:
-            temp_str += f" (as of {format_ts(curr_ts, date_fmt)})"
-        t.add_row("Current Temp", temp_str)
-    else:
-        t.add_row("Current Temp", _EM_DASH)
-
-    # Target temperature
-    target_temp = cs.get("targetTemperature")
-    if target_temp and isinstance(target_temp, dict):
-        tgt_val = target_temp.get("value")
-        tgt_unit = target_temp.get("unit", "")
-        tgt_str = f"{tgt_val} \u00b0{tgt_unit}" if tgt_val is not None else _EM_DASH
-        t.add_row("Target Temp", tgt_str)
-    else:
-        t.add_row("Target Temp", _EM_DASH)
-
-    # Started at
     started_at = cs.get("startedAt")
     t.add_row("Started At", format_ts(started_at, date_fmt) if started_at else _EM_DASH)
 
-    # Duration
+    updated_at = cs.get("updatedAt")
+    t.add_row("Updated At", format_ts(updated_at, date_fmt) if updated_at else _EM_DASH)
+
     duration = cs.get("duration")
     t.add_row("Duration", f"{duration} min" if duration is not None else _EM_DASH)
 
-    # Defoggers
-    options = cs.get("options")
-    if options and isinstance(options, dict):
-        front = options.get("frontDefogger")
-        rear = options.get("rearDefogger")
-        t.add_row("Front Defogger", "On" if front else ("Off" if front is not None else _EM_DASH))
-        t.add_row("Rear Defogger", "On" if rear else ("Off" if rear is not None else _EM_DASH))
-    else:
-        t.add_row("Front Defogger", _EM_DASH)
-        t.add_row("Rear Defogger", _EM_DASH)
+    _render_heating_options(t, cs.get("heatingOptions"))
+    _render_seat_options(t, cs.get("seatOptions"))
 
     _console.print(Panel(t, title="Climate Status", border_style="blue"))
 
@@ -574,65 +564,20 @@ _RENDERERS["climate status"] = _render_climate_status
 
 def _render_climate_settings(data: dict, cfg: dict) -> None:  # noqa: ARG001
     cs = data.get("climate_settings") or {}
-    settings_on = cs.get("settingsOn")
-    on_str = "Yes" if settings_on else ("No" if settings_on is not None else _EM_DASH)
-    temp = cs.get("temperature")
-    unit = cs.get("temperatureUnit", "")
-    temp_str = f"{temp} \u00b0{unit}" if temp is not None else _EM_DASH
     t = Table(show_header=False, box=None, padding=(0, 1))
     t.add_column("Key", style="bold")
     t.add_column("Value")
-    t.add_row("Settings On", on_str)
-    t.add_row("Temperature", temp_str)
-    t.add_row(
-        "Min Temp",
-        f"{cs.get('minTemp')} \u00b0{unit}" if cs.get("minTemp") is not None else _EM_DASH,
-    )
-    t.add_row(
-        "Max Temp",
-        f"{cs.get('maxTemp')} \u00b0{unit}" if cs.get("maxTemp") is not None else _EM_DASH,
-    )
-    _console.print(Panel(t, title="Climate Settings", border_style="blue"))
+    t.add_row("Temperature", _render_temperature(cs.get("temperature")))
+    duration = cs.get("duration")
+    t.add_row("Duration", f"{duration} min" if duration is not None else _EM_DASH)
 
-    # AC operations — one panel per category
-    ac_ops = cs.get("acOperations") or []
-    for op in ac_ops:
-        if not isinstance(op, dict):
-            continue
-        category_name = op.get("categoryDisplayName") or op.get("categoryName") or "AC Operation"
-        params = op.get("acParameters") or []
-        if not params:
-            continue
-        param_table = Table(show_header=True, header_style="bold")
-        param_table.add_column("Parameter")
-        param_table.add_column("Enabled")
-        param_table.add_column("Available")
-        for param in params:
-            if not isinstance(param, dict):
-                continue
-            name = param.get("displayName") or param.get("name") or _EM_DASH
-            enabled = param.get("enabled")
-            available = param.get("available")
-            enabled_str = "Yes" if enabled else ("No" if enabled is not None else _EM_DASH)
-            available_str = "Yes" if available else ("No" if available is not None else _EM_DASH)
-            param_table.add_row(name, enabled_str, available_str)
-        _console.print(Panel(param_table, title=f"AC: {category_name}", border_style="cyan"))
+    _render_heating_options(t, cs.get("heatingOptions"))
+    _render_seat_options(t, cs.get("seatOptions"))
+
+    _console.print(Panel(t, title="Climate Settings", border_style="blue"))
 
 
 _RENDERERS["climate settings"] = _render_climate_settings
-
-
-def _render_climate_set(data: dict, cfg: dict) -> None:  # noqa: ARG001
-    _console.print(
-        Panel(
-            "Climate settings updated.",
-            title="[green]Climate Settings[/green]",
-            border_style="green",
-        )
-    )
-
-
-_RENDERERS["climate set"] = _render_climate_set
 
 
 def _render_climate_on(data: dict, cfg: dict) -> None:  # noqa: ARG001
