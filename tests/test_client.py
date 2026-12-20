@@ -13,8 +13,8 @@ from httpx import Response
 from tyta.core.client import (
     API_BASE_URL,
     API_KEY,
-    CLIENT_VERSION,
     CLIENT_OSNAME,
+    CLIENT_VERSION,
     ToyotaApiError,
     ToyotaClient,
     _hmac_sha256,
