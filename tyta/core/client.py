@@ -15,7 +15,8 @@ import httpx
 
 API_KEY = "tTZipv6liF74PwMfk9Ed68AQ0bISswwf3iHQdqcF"
 API_BASE_URL = "https://ctpa-oneapi.tceu-ctp-prd.toyotaconnectedeurope.io"
-CLIENT_VERSION = "2.14.0"
+CLIENT_VERSION = "2.26.1"
+CLIENT_OSNAME = "Android"
 
 
 # ---------------------------------------------------------------------------
@@ -108,6 +109,7 @@ class ToyotaClient:
             "x-client-ref": _hmac_sha256(CLIENT_VERSION, self._uuid),
             "x-correlationid": str(uuid4()),
             "x-appversion": CLIENT_VERSION,
+            "x-osname": CLIENT_OSNAME,
             "x-channel": "ONEAPP",
             "x-brand": self._brand,
             "x-region": "EU",

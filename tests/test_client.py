@@ -14,6 +14,7 @@ from tyta.core.client import (
     API_BASE_URL,
     API_KEY,
     CLIENT_VERSION,
+    CLIENT_OSNAME,
     ToyotaApiError,
     ToyotaClient,
     _hmac_sha256,
@@ -80,6 +81,7 @@ def test_prepare_headers_toyota_brand() -> None:
     assert headers["guid"] == UUID
     assert headers["x-client-ref"] == expected_hmac()
     assert headers["x-appversion"] == CLIENT_VERSION
+    assert headers["x-osname"] == CIENT_OSNAME
     assert headers["x-channel"] == "ONEAPP"
     assert headers["x-brand"] == "T"
     assert headers["x-region"] == "EU"
